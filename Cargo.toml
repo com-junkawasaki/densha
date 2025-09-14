@@ -10,6 +10,7 @@ serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 async-trait = "0.1"
 hyper = { version = "0.14", features = ["full"] }
+clap = { version = "4.0", features = ["derive"] }
 tower = "0.4"
 tower-http = { version = "0.4", features = ["fs", "cors"] }
 http = "0.2"
@@ -32,6 +33,7 @@ syntect = "5.0"  # Syntax highlighting
 base64 = "0.21"
 uuid = { version = "1.0", features = ["v4"] }
 toml = "0.8"  # TOML configuration support
+rustc_version = "0.4"  # Rust version detection
 
 # JSONnet support via external command
 # Note: Using external jsonnet command for processing
