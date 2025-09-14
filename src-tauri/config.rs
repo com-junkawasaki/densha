@@ -257,7 +257,7 @@ use std::io::Write;
 
     #[tokio::test]
     async fn test_from_json_file() {
-        let mut temp_file = NamedTempFile::new().unwrap();
+        let mut temp_file = NamedTempFile::with_suffix(".json").unwrap();
         let config_data = r#"{
             "server": {
                 "host": "localhost",
@@ -266,7 +266,18 @@ use std::io::Write;
             },
             "dev": {
                 "hot_reload": false,
-                "port": 4000
+                "port": 4000,
+                "watch_dirs": ["pages", "components"]
+            },
+            "build": {
+                "output_dir": ".densha",
+                "source_maps": true,
+                "minify": false,
+                "target": "Both"
+            },
+            "experimental": {
+                "app_directory": false,
+                "turbopack": false
             }
         }"#;
 
@@ -293,10 +304,17 @@ use std::io::Write;
             [dev]
             hot_reload = true
             port = 5000
+            watch_dirs = ["pages", "components", "api", "styles"]
 
             [build]
+            output_dir = ".densha"
             source_maps = false
             minify = true
+            target = "Both"
+
+            [experimental]
+            app_directory = false
+            turbopack = false
         "#;
 
         write!(temp_file, "{}", config_data).unwrap();
