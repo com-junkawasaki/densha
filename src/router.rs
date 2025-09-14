@@ -133,7 +133,7 @@ impl Router {
                 } else if stem.starts_with('[') && stem.ends_with(']') {
                     // [id].rs -> :id
                     let param = &stem[1..stem.len() - 1];
-                    route_path.push_str(&format!(":{}"));
+                    route_path.push_str(&format!("/:{}", param));
                 } else {
                     route_path.push_str(&format!("/{}", stem));
                 }

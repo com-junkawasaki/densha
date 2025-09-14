@@ -556,7 +556,7 @@ impl KotobaTranspiler {
     }
 
     /// Convert KDL-style DSL to JSONnet format
-    fn kdl_to_jsonnet(&self, kdl_content: &str) -> Result<String> {
+    fn kotoba_to_jsonnet(&self, kdl_content: &str) -> Result<String> {
         // Basic KDL to JSONnet conversion
         // This is a simplified implementation - can be enhanced for full KDL support
 

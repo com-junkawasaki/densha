@@ -88,7 +88,7 @@ impl SSREngine {
             obj.insert("__route".to_string(), serde_json::json!(route));
         }
 
-        self.render_page(route, &prerender_data)
+        self.render_page(route.trim_start_matches('/'), &prerender_data)
     }
 
     /// Default HTML layout template
