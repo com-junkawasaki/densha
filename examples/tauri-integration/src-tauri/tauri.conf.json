@@ -9,18 +9,12 @@
     "active": true,
     "category": "DeveloperTool",
     "copyright": "Copyright © 2024 Jun Kawasaki. All rights reserved.",
-    "deb": {
-      "depends": []
-    },
     "externalBin": [],
-    "icon": [
-      "icons/32x32.png",
-      "icons/128x128.png",
-      "icons/128x128@2x.png",
-      "icons/icon.icns",
-      "icons/icon.ico"
-    ],
-    "identifier": "com.junkawasaki.densha.example",
+    "linux": {
+      "deb": {
+        "depends": []
+      }
+    },
     "longDescription": "Example application demonstrating Densha integration with Tauri v2",
     "macOS": {
       "entitlements": null,
