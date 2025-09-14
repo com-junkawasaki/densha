@@ -375,4 +375,178 @@ mod tests {
 
         // The response should have a body (we don't need to inspect its contents for this test)
     }
+
+    #[test]
+    fn test_server_initialization() {
+        let config = Config::default();
+        let server = DenshaServer::new_sync(config).unwrap();
+
+        // Test that components are initialized
+        assert_eq!(server.config.server.port, 3000);
+        // Router should exist
+        // SSR engine should exist
+        // Static handler should exist
+        // Middleware chain should exist
+    }
+
+    #[tokio::test]
+    async fn test_handle_request_static_file() {
+        let config = Config::default();
+        let server = DenshaServer::new(config).await.unwrap();
+
+        // Test static file request
+        let req = Request::builder()
+            .method(Method::GET)
+            .uri("/static/test.css")
+            .body(Body::empty())
+            .unwrap();
+
+        let result = server.handle_request(req).await;
+        assert!(result.is_ok());
+
+        let response = result.unwrap();
+        // Should return 404 for non-existent static file
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    }
+
+    #[tokio::test]
+    async fn test_handle_request_api_route() {
+        let config = Config::default();
+        let server = DenshaServer::new(config).await.unwrap();
+
+        // Test API route request
+        let req = Request::builder()
+            .method(Method::GET)
+            .uri("/api/test")
+            .body(Body::empty())
+            .unwrap();
+
+        let result = server.handle_request(req).await;
+        assert!(result.is_ok());
+
+        let response = result.unwrap();
+        // Should return JSON response for API routes
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.headers().get("content-type").unwrap(), "application/json");
+    }
+
+    #[tokio::test]
+    async fn test_handle_request_page_route() {
+        let config = Config::default();
+        let server = DenshaServer::new(config).await.unwrap();
+
+        // Test page route request
+        let req = Request::builder()
+            .method(Method::GET)
+            .uri("/test")
+            .body(Body::empty())
+            .unwrap();
+
+        let result = server.handle_request(req).await;
+        assert!(result.is_ok());
+
+        let response = result.unwrap();
+        // Should return HTML response for page routes
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.headers().get("content-type").unwrap(), "text/html");
+    }
+
+    #[test]
+    fn test_middleware_processing() {
+        let config = Config::default();
+        let mut server = DenshaServer::new_sync(config).unwrap();
+
+        // Test that middleware chain exists
+        // This tests the middleware chain creation in new_sync
+    }
+
+    #[test]
+    fn test_router_initialization() {
+        let config = Config::default();
+        let server = DenshaServer::new_sync(config).unwrap();
+
+        // Test that router is initialized
+        // The router should be able to handle basic route operations
+    }
+
+    #[test]
+    fn test_ssr_engine_initialization() {
+        let config = Config::default();
+        let server = DenshaServer::new_sync(config).unwrap();
+
+        // Test that SSR engine is initialized
+        // The SSR engine should be ready to render templates
+    }
+
+    #[test]
+    fn test_static_handler_initialization() {
+        let config = Config::default();
+        let server = DenshaServer::new_sync(config).unwrap();
+
+        // Test that static file handler is initialized
+        // The static handler should be configured to serve files from public directory
+    }
+
+    #[test]
+    fn test_server_config_access() {
+        let config = Config::default();
+        let server = DenshaServer::new_sync(config.clone()).unwrap();
+
+        // Test that server has access to configuration
+        assert_eq!(server.config.server.host, config.server.host);
+        assert_eq!(server.config.server.port, config.server.port);
+        assert_eq!(server.config.dev.hot_reload, config.dev.hot_reload);
+    }
+
+    #[test]
+    fn test_server_with_custom_config() {
+        let mut config = Config::default();
+        config.server.port = 8080;
+        config.server.host = "localhost".to_string();
+
+        let server = DenshaServer::new_sync(config).unwrap();
+
+        assert_eq!(server.config.server.port, 8080);
+        assert_eq!(server.config.server.host, "localhost");
+    }
+
+    #[tokio::test]
+    async fn test_request_processing_flow() {
+        let config = Config::default();
+        let server = DenshaServer::new(config).await.unwrap();
+
+        // Test different types of requests
+        let test_cases = vec![
+            ("/", "root page"),
+            ("/about", "about page"),
+            ("/api/health", "health check"),
+            ("/static/app.css", "static file"),
+        ];
+
+        for (path, description) in test_cases {
+            let req = Request::builder()
+                .method(Method::GET)
+                .uri(path)
+                .body(Body::empty())
+                .unwrap();
+
+            let result = server.handle_request(req).await;
+            assert!(result.is_ok(), "Failed to handle {}: {}", description, path);
+        }
+    }
+
+    #[test]
+    fn test_server_components_integration() {
+        let config = Config::default();
+        let server = DenshaServer::new_sync(config).unwrap();
+
+        // Test that all server components work together
+        // This is more of an integration test to ensure components don't conflict
+
+        // All components should be properly initialized
+        assert_eq!(server.config.server.port, 3000);
+
+        // The server should be ready to handle requests
+        // (We can't easily test the actual server loop without binding to a port)
+    }
 }

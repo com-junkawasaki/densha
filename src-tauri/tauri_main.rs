@@ -11,6 +11,11 @@
 use densha::config::Config;
 use tauri::{App, Context};
 
+// Import schema validation
+#[path = "schema.rs"]
+mod schema;
+use schema::{KotobaValidator, ValidationResult};
+
 // Commands for IPC communication
 #[tauri::command]
 async fn get_page_content(page_path: String) -> Result<String, String> {
@@ -22,6 +27,31 @@ async fn get_page_content(page_path: String) -> Result<String, String> {
     } else {
         format!("app{}/page.kotoba", page_path)
     };
+
+    // First, validate the .kotoba file against schema
+    let validator = match KotobaValidator::new() {
+        Ok(v) => v,
+        Err(e) => {
+            println!("❌ Failed to initialize schema validator: {}", e);
+            return Err("Schema validation initialization failed".to_string());
+        }
+    };
+
+    let validation_result = match validator.validate_file(&content_path) {
+        Ok(result) => result,
+        Err(e) => {
+            println!("❌ Schema validation failed to read file {}: {}", content_path, e);
+            return Err("Failed to read template file for validation".to_string());
+        }
+    };
+
+    if !validation_result.is_valid {
+        let error_details = validation_result.errors.join("; ");
+        println!("❌ Schema validation failed for {}: {}", content_path, error_details);
+        return Err(format!("Template validation failed: {}", error_details));
+    }
+
+    println!("✅ Schema validation passed for {}", content_path);
 
     match tokio::fs::read_to_string(&content_path).await {
         Ok(_) => {
@@ -76,6 +106,31 @@ async fn get_api_response(endpoint: String, method: String) -> Result<String, St
     } else {
         format!("api/{}/route.kotoba", endpoint)
     };
+
+    // First, validate the API route file against schema
+    let validator = match KotobaValidator::new() {
+        Ok(v) => v,
+        Err(e) => {
+            println!("❌ Failed to initialize schema validator: {}", e);
+            return Err("Schema validation initialization failed".to_string());
+        }
+    };
+
+    let validation_result = match validator.validate_file(&api_path) {
+        Ok(result) => result,
+        Err(e) => {
+            println!("❌ Schema validation failed to read API file {}: {}", api_path, e);
+            return Err("Failed to read API route file for validation".to_string());
+        }
+    };
+
+    if !validation_result.is_valid {
+        let error_details = validation_result.errors.join("; ");
+        println!("❌ Schema validation failed for API {}: {}", api_path, error_details);
+        return Err(format!("API route validation failed: {}", error_details));
+    }
+
+    println!("✅ Schema validation passed for API {}", api_path);
 
     match tokio::fs::read_to_string(&api_path).await {
         Ok(content) => {

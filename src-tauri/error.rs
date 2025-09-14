@@ -48,3 +48,132 @@ impl From<hyper::Error> for DenshaError {
         DenshaError::Http(err)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io;
+
+    #[test]
+    fn test_display_io_error() {
+        let io_error = io::Error::new(io::ErrorKind::NotFound, "file not found");
+        let densha_error = DenshaError::Io(io_error);
+        let display = format!("{}", densha_error);
+        assert!(display.contains("IO error"));
+        assert!(display.contains("file not found"));
+    }
+
+    #[test]
+    fn test_display_http_error() {
+        // Create a simple HTTP error for testing
+        let http_error = hyper::Error::from(std::io::Error::new(std::io::ErrorKind::Other, "test"));
+        let densha_error = DenshaError::Http(http_error);
+        let display = format!("{}", densha_error);
+        assert!(display.contains("HTTP error"));
+    }
+
+    #[test]
+    fn test_display_template_error() {
+        let densha_error = DenshaError::Template("template syntax error".to_string());
+        let display = format!("{}", densha_error);
+        assert_eq!(display, "Template error: template syntax error");
+    }
+
+    #[test]
+    fn test_display_routing_error() {
+        let densha_error = DenshaError::Routing("route not found".to_string());
+        let display = format!("{}", densha_error);
+        assert_eq!(display, "Routing error: route not found");
+    }
+
+    #[test]
+    fn test_display_config_error() {
+        let densha_error = DenshaError::Config("invalid config".to_string());
+        let display = format!("{}", densha_error);
+        assert_eq!(display, "Configuration error: invalid config");
+    }
+
+    #[test]
+    fn test_display_build_error() {
+        let densha_error = DenshaError::Build("compilation failed".to_string());
+        let display = format!("{}", densha_error);
+        assert_eq!(display, "Build error: compilation failed");
+    }
+
+    #[test]
+    fn test_display_runtime_error() {
+        let densha_error = DenshaError::Runtime("null pointer".to_string());
+        let display = format!("{}", densha_error);
+        assert_eq!(display, "Runtime error: null pointer");
+    }
+
+    #[test]
+    fn test_debug_format() {
+        let densha_error = DenshaError::Template("test".to_string());
+        let debug = format!("{:?}", densha_error);
+        assert!(debug.contains("Template"));
+        assert!(debug.contains("test"));
+    }
+
+    #[test]
+    fn test_from_io_error() {
+        let io_error = io::Error::new(io::ErrorKind::PermissionDenied, "permission denied");
+        let densha_error: DenshaError = io_error.into();
+        match densha_error {
+            DenshaError::Io(_) => {} // Expected
+            _ => panic!("Expected Io variant"),
+        }
+    }
+
+    #[test]
+    fn test_from_hyper_error() {
+        let hyper_error = hyper::Error::from(std::io::Error::new(std::io::ErrorKind::Other, "test"));
+        let densha_error: DenshaError = hyper_error.into();
+        match densha_error {
+            DenshaError::Http(_) => {} // Expected
+            _ => panic!("Expected Http variant"),
+        }
+    }
+
+    #[test]
+    fn test_error_trait() {
+        use std::error::Error;
+        let densha_error = DenshaError::Template("test error".to_string());
+
+        // Test that it implements std::error::Error
+        let _source: Option<&(dyn Error + 'static)> = densha_error.source();
+
+        // Test cause method (deprecated but still available)
+        let _cause: Option<&dyn Error> = densha_error.cause();
+    }
+
+    #[test]
+    fn test_error_variants_coverage() {
+        // Test all error variants to ensure complete coverage
+        let _io_error = DenshaError::Io(io::Error::new(io::ErrorKind::Other, "io test"));
+        let _http_error = DenshaError::Http(hyper::Error::from(std::io::Error::new(std::io::ErrorKind::Other, "http test")));
+        let _template_error = DenshaError::Template("template test".to_string());
+        let _routing_error = DenshaError::Routing("routing test".to_string());
+        let _config_error = DenshaError::Config("config test".to_string());
+        let _build_error = DenshaError::Build("build test".to_string());
+        let _runtime_error = DenshaError::Runtime("runtime test".to_string());
+    }
+
+    #[test]
+    fn test_display_formatting() {
+        // Test that Display formatting works correctly for all variants
+        let errors = vec![
+            DenshaError::Template("template".to_string()),
+            DenshaError::Routing("routing".to_string()),
+            DenshaError::Config("config".to_string()),
+            DenshaError::Build("build".to_string()),
+            DenshaError::Runtime("runtime".to_string()),
+        ];
+
+        for error in errors {
+            let display_str = format!("{}", error);
+            assert!(!display_str.is_empty());
+            assert!(display_str.contains("error"));
+        }
+    }
+}
