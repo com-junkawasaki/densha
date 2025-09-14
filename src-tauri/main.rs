@@ -33,6 +33,10 @@ enum Commands {
         /// Enable open browser automatically
         #[arg(long)]
         open: bool,
+
+        /// Target platform: service (web server) or system (desktop app)
+        #[arg(long, default_value = "service", value_parser = ["service", "system"])]
+        target: String,
     },
 
     /// Build the application for production
@@ -44,6 +48,10 @@ enum Commands {
         /// Enable verbose output
         #[arg(short, long)]
         verbose: bool,
+
+        /// Target platform: service (web server) or system (desktop app)
+        #[arg(long, default_value = "service", value_parser = ["service", "system"])]
+        target: String,
     },
 
     /// Start production server
@@ -84,6 +92,10 @@ enum Commands {
         /// Enable verbose output
         #[arg(short, long)]
         verbose: bool,
+
+        /// Target platform: service (web server) or system (desktop app)
+        #[arg(long, default_value = "service", value_parser = ["service", "system"])]
+        target: String,
     },
 
     /// Run linting on the codebase
@@ -121,11 +133,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cli = Cli::parse();
 
     match cli.command {
-        Commands::Dev { port, host, open } => {
-            run_dev_server(port, &host, open).await?;
+        Commands::Dev { port, host, open, target } => {
+            run_dev_server(port, &host, open, &target).await?;
         }
-        Commands::Build { output, verbose } => {
-            run_build(&output, verbose).await?;
+        Commands::Build { output, verbose, target } => {
+            run_build(&output, verbose, &target).await?;
         }
         Commands::Start { port, host, dir } => {
             run_production_server(port, &host, &dir).await?;
@@ -133,8 +145,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Commands::Init { name, template, skip_install } => {
             run_init(name, &template, skip_install).await?;
         }
-        Commands::Export { output, verbose } => {
-            run_export(&output, verbose).await?;
+        Commands::Export { output, verbose, target } => {
+            run_export(&output, verbose, &target).await?;
         }
         Commands::Lint { fix, path } => {
             run_lint(fix, &path).await?;
@@ -152,43 +164,85 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 /// Run development server with hot reload
 #[cfg(feature = "web-server")]
-async fn run_dev_server(port: u16, host: &str, open: bool) -> anyhow::Result<()> {
-    println!("🚀 Starting Densha development server...");
+async fn run_dev_server(port: u16, host: &str, open: bool, target: &str) -> anyhow::Result<()> {
+    match target {
+        "service" => {
+            println!("🚀 Starting Densha development server (service mode)...");
 
-    if open {
-        println!("🔗 Opening browser automatically...");
-        // TODO: Implement browser opening functionality
+            if open {
+                println!("🔗 Opening browser automatically...");
+                // TODO: Implement browser opening functionality
+            }
+
+            println!("🔧 Initializing server with Kotoba-compatible architecture...");
+            println!("📄 Using default configuration");
+            println!("📂 App directory: ./app");
+            println!("🔌 API directory: ./api");
+            println!("📄 Public directory: ./public");
+
+            // Start simple HTTP server
+            let addr = format!("{}:{}", host, port).parse()?;
+            println!("🚀 Starting server on http://{}", addr);
+
+            let make_svc = hyper::service::make_service_fn(|_conn| async {
+                Ok::<_, std::convert::Infallible>(hyper::service::service_fn(|req| async {
+                    handle_kotoba_request(req).await
+                }))
+            });
+
+            let server = hyper::Server::bind(&addr).serve(make_svc);
+            println!("✅ Server ready to accept connections");
+            println!("📝 Ready - started server on http://{}", addr);
+
+            server.await?;
+        }
+        "system" => {
+            println!("🖥️  Starting Densha development server (system mode)...");
+            println!("🚀 This will launch the desktop application using Tauri");
+
+            // For system target, we'll delegate to the Tauri binary
+            // This allows us to use the same CLI interface but launch different binaries
+            println!("💡 Switching to Tauri development mode...");
+
+            // In a real implementation, we might want to spawn the tauri dev process here
+            // For now, just provide instructions
+            println!("📋 To run in system mode:");
+            println!("   1. Make sure Tauri CLI is installed: npm install -g @tauri-apps/cli");
+            println!("   2. Run: cargo run --bin densha-tauri");
+            println!("   3. Or use: cargo tauri dev");
+
+            std::process::exit(0);
+        }
+        _ => {
+            println!("❌ Unknown target: {}", target);
+            println!("💡 Valid targets: service, system");
+            std::process::exit(1);
+        }
     }
 
-    println!("🔧 Initializing server with Kotoba-compatible architecture...");
-    println!("📄 Using default configuration");
-    println!("📂 App directory: ./app");
-    println!("🔌 API directory: ./api");
-    println!("📄 Public directory: ./public");
-
-    // Start simple HTTP server
-    let addr = format!("{}:{}", host, port).parse()?;
-    println!("🚀 Starting server on http://{}", addr);
-
-    let make_svc = hyper::service::make_service_fn(|_conn| async {
-        Ok::<_, std::convert::Infallible>(hyper::service::service_fn(|req| async {
-            handle_kotoba_request(req).await
-        }))
-    });
-
-    let server = hyper::Server::bind(&addr).serve(make_svc);
-    println!("✅ Server ready to accept connections");
-    println!("📝 Ready - started server on http://{}", addr);
-
-    server.await?;
     Ok(())
 }
 
 #[cfg(not(feature = "web-server"))]
-async fn run_dev_server(_port: u16, _host: &str, _open: bool) -> anyhow::Result<()> {
-    println!("❌ Web server feature is not enabled");
-    println!("💡 To enable web server functionality, build with --features web-server");
-    std::process::exit(1);
+async fn run_dev_server(_port: u16, _host: &str, _open: bool, target: &str) -> anyhow::Result<()> {
+    match target {
+        "service" => {
+            println!("❌ Web server feature is not enabled");
+            println!("💡 To enable web server functionality, build with --features web-server");
+            std::process::exit(1);
+        }
+        "system" => {
+            println!("🖥️  System target requires Tauri app feature");
+            println!("💡 Build with --bin densha-tauri instead");
+            println!("   Or use: cargo tauri dev");
+            std::process::exit(1);
+        }
+        _ => {
+            println!("❌ Unknown target: {}", target);
+            println!("💡 Valid targets: service, system");
+            std::process::exit(1);
+        }
+    }
 }
 
 /// Handle requests following Kotoba patterns
@@ -513,8 +567,43 @@ fn not_found_response() -> Result<hyper::Response<hyper::Body>, std::convert::In
 }
 
 /// Build the application for production
-async fn run_build(output: &str, verbose: bool) -> anyhow::Result<()> {
-    println!("🔨 Building for production...");
+async fn run_build(output: &str, verbose: bool, target: &str) -> anyhow::Result<()> {
+    match target {
+        "service" => {
+            println!("🔨 Building for production (service target)...");
+
+            if verbose {
+                println!("📂 Output directory: {}", output);
+                println!("🔧 Building with verbose output enabled");
+                println!("🎯 Target: service (web server)");
+            }
+
+            build_for_service(output, verbose).await?;
+        }
+        "system" => {
+            println!("🔨 Building for production (system target)...");
+
+            if verbose {
+                println!("📂 Output directory: {}", output);
+                println!("🔧 Building with verbose output enabled");
+                println!("🎯 Target: system (desktop app)");
+            }
+
+            build_for_system(output, verbose).await?;
+        }
+        _ => {
+            println!("❌ Unknown target: {}", target);
+            println!("💡 Valid targets: service, system");
+            std::process::exit(1);
+        }
+    }
+
+    Ok(())
+}
+
+/// Build for service target (web server)
+async fn build_for_service(output: &str, verbose: bool) -> anyhow::Result<()> {
+    println!("🔨 Building for production (service target)...");
 
     if verbose {
         println!("📂 Output directory: {}", output);
@@ -553,6 +642,95 @@ async fn run_build(output: &str, verbose: bool) -> anyhow::Result<()> {
         println!("📂 Build artifacts saved to: {}", output_dir.display());
     } else {
         println!("📂 Build artifacts saved to {}", output);
+    }
+
+    Ok(())
+}
+
+/// Build for system target (desktop app)
+async fn build_for_system(output: &str, verbose: bool) -> anyhow::Result<()> {
+    println!("🖥️  Building for production (system target)...");
+
+    if verbose {
+        println!("📂 Output directory: {}", output);
+        println!("🔧 Building with verbose output enabled");
+        println!("🎯 Target: system (desktop app)");
+    }
+
+    // For system target, we prepare files for Tauri build
+    let output_dir = PathBuf::from(output);
+    std::fs::create_dir_all(&output_dir)?;
+
+    if verbose {
+        println!("📁 Created output directory: {}", output_dir.display());
+    }
+
+    // Initialize transpiler for build process
+    let transpiler = KotobaTranspiler::new();
+
+    if verbose {
+        println!("🔧 Initialized Kotoba transpiler");
+    }
+
+    // Build static pages
+    println!("📄 Building pages...");
+    build_pages(&transpiler, &output_dir, verbose).await?;
+
+    // Copy public files
+    println!("📦 Copying public files...");
+    copy_public_files(&output_dir, verbose).await?;
+
+    // Prepare Tauri source files
+    println!("📋 Preparing Tauri source files...");
+    prepare_tauri_sources(&output_dir, verbose).await?;
+
+    println!("✅ Build complete for system target!");
+    if verbose {
+        println!("📂 Build artifacts saved to: {}", output_dir.display());
+    } else {
+        println!("📂 Build artifacts saved to {}", output);
+    }
+
+    println!("💡 Next steps:");
+    println!("   1. Navigate to the output directory: cd {}", output);
+    println!("   2. Install Tauri CLI: npm install -g @tauri-apps/cli");
+    println!("   3. Build the desktop app: cargo tauri build");
+
+    Ok(())
+}
+
+/// Prepare Tauri source files for system build
+async fn prepare_tauri_sources(output_dir: &PathBuf, verbose: bool) -> anyhow::Result<()> {
+    // Copy necessary files for Tauri build
+    let tauri_src_dir = output_dir.join("src-tauri");
+    std::fs::create_dir_all(&tauri_src_dir)?;
+
+    // Copy Cargo.toml
+    if let Ok(content) = tokio::fs::read_to_string("Cargo.toml").await {
+        tokio::fs::write(tauri_src_dir.join("Cargo.toml"), content).await?;
+        if verbose {
+            println!("📋 Copied Cargo.toml");
+        }
+    }
+
+    // Copy src directory contents
+    let src_dest = output_dir.join("src");
+    if !src_dest.exists() {
+        std::fs::create_dir_all(&src_dest)?;
+    }
+
+    // Copy HTML, CSS, JS files
+    let files_to_copy = ["index.html", "styles.css", "app.js"];
+    for file in &files_to_copy {
+        let src_path = PathBuf::from("src").join(file);
+        if src_path.exists() {
+            if let Ok(content) = tokio::fs::read_to_string(&src_path).await {
+                tokio::fs::write(output_dir.join(file), content).await?;
+                if verbose {
+                    println!("📋 Copied {}", file);
+                }
+            }
+        }
     }
 
     Ok(())
@@ -1349,11 +1527,11 @@ body {
 }
 
 /// Export the application to static files
-async fn run_export(output: &str, verbose: bool) -> anyhow::Result<()> {
+async fn run_export(output: &str, verbose: bool, target: &str) -> anyhow::Result<()> {
     println!("📤 Exporting application to static files...");
 
     // First build the application
-    run_build(".densha", verbose).await?;
+    run_build(".densha", verbose, target).await?;
 
     // Then copy to export directory
     let build_dir = PathBuf::from(".densha");

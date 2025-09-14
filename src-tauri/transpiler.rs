@@ -138,9 +138,16 @@ impl KotobaTranspiler {
                 format!("<div id=\"root\">TSX Component: {}</div>", template_name)
             }
             "kotoba" | "kdl" => {
-                // For Kotoba/KDL templates that have been transpiled to TSX,
-                // we need to process data bindings and other dynamic features
-                self.process_tsx_template(&template.content, data)?
+                // For Kotoba/KDL templates, check if they need processing
+                let processed_content = if template.content.contains('@') && template.content.contains('(') {
+                    // Content appears to be raw Kotoba DSL, process it first
+                    self.kotoba_to_tsx(&template.content)?
+                } else {
+                    // Content is already processed TSX
+                    template.content.clone()
+                };
+                // Process data bindings and other dynamic features
+                self.process_tsx_template(&processed_content, data)?
             }
             _ => {
                 // For other templates, process as before

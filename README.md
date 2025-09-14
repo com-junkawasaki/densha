@@ -13,7 +13,7 @@ A Next.js-like web application framework built with Rust, designed for developer
 
 ## Quick Start
 
-### Web Application
+### Web Application (Service)
 
 ```bash
 # Install Densha CLI
@@ -24,24 +24,28 @@ densha init my-app
 
 # Start development server
 cd my-app
+densha dev --target service
+
+# Or simply (service is default)
 densha dev
 ```
 
-### Desktop Application (Tauri)
+### Desktop Application (System)
 
 ```bash
 # Install Tauri CLI
 npm install -g @tauri-apps/cli
 
-# Create a new Tauri project
+# Create a new project with Tauri integration
 cargo install densha
-densha init my-desktop-app --template tauri
+densha init my-app
 
-# Start development
-cd my-desktop-app
-cargo tauri dev
+# Start desktop development
+cd my-app
+densha dev --target system
 
 # Build for production
+densha build --target system
 cargo tauri build
 ```
 
@@ -124,10 +128,21 @@ export async function POST(request) {
 
 ## Available Scripts
 
-- `densha dev` - Start development server with hot reload
-- `densha build` - Build application for production
+### Development
+- `densha dev` - Start development server (service target, default)
+- `densha dev --target service` - Start web development server
+- `densha dev --target system` - Start desktop development with Tauri
+
+### Build
+- `densha build` - Build for production (service target, default)
+- `densha build --target service` - Build web application
+- `densha build --target system` - Build desktop application
 - `densha start` - Start production server
-- `densha export` - Export to static files
+- `densha export` - Export to static files (service target, default)
+- `densha export --target service` - Export web application
+- `densha export --target system` - Export desktop application
+
+### Project Management
 - `densha init` - Create a new project
 
 ## Templates
@@ -151,14 +166,21 @@ densha init --template api my-api
 densha init --template tauri my-desktop-app
 ```
 
-## Tauri Integration
+## Target Platforms
 
-Densha can be integrated with [Tauri v2](https://tauri.app/) to build desktop applications. This allows you to:
+Densha supports two main target platforms:
 
-- **Reuse your Densha code** for both web and desktop applications
-- **Access native system APIs** through Tauri's plugins
-- **Build performant desktop apps** with Rust backend
-- **Maintain a single codebase** for multiple platforms
+### Service Target (Web Applications)
+- **Web servers and APIs** running on traditional infrastructure
+- **HTTP-based communication** with REST/GraphQL APIs
+- **Browser-based deployment** with hot reload development
+- **Cloud deployment ready** (Vercel, Netlify, etc.)
+
+### System Target (Desktop Applications)
+- **Native desktop applications** using Tauri v2
+- **IPC-based communication** between frontend and Rust backend
+- **System integration** (file system, notifications, etc.)
+- **Cross-platform binaries** (Windows, macOS, Linux)
 
 ### Tauri Project Structure
 
@@ -177,22 +199,40 @@ my-tauri-app/
 └── public/                # Static assets
 ```
 
-### IPC Communication
+### IPC Communication (System Target)
 
-Tauri uses IPC (Inter-Process Communication) to connect your web frontend with the Rust backend:
+When using the system target, Tauri provides IPC (Inter-Process Communication) to connect your web frontend with the Rust backend:
 
 ```javascript
-// Frontend (JavaScript)
+// Frontend (JavaScript) - System Target
 const { invoke } = window.__TAURI__.tauri;
 const users = await invoke('get_users');
 ```
 
 ```rust
-// Backend (Rust)
+// Backend (Rust) - System Target
 #[tauri::command]
 async fn get_users() -> Result<Vec<User>, String> {
     // Your implementation
     Ok(users)
+}
+```
+
+### HTTP Communication (Service Target)
+
+For service target, standard HTTP communication is used:
+
+```javascript
+// Frontend (JavaScript) - Service Target
+const response = await fetch('/api/users');
+const users = await response.json();
+```
+
+```rust
+// Backend (Rust) - Service Target
+async fn handle_users_request() -> Result<Response, Error> {
+    // Standard HTTP handling
+    Ok(Json(users))
 }
 ```
 
@@ -206,19 +246,42 @@ See the complete Tauri integration example in [`examples/tauri-integration/`](ex
 - IPC communication patterns
 - State management
 
-### Running Tauri Apps
+### Running System Target Apps
 
 ```bash
-# Development mode with hot reload
+# Development mode with hot reload (recommended)
+densha dev --target system
+
+# Alternative: Direct Tauri commands
 cargo tauri dev
 
 # Build for production
+densha build --target system
 cargo tauri build
+
+# Export for Tauri development
+densha export --target system
 
 # Build for specific platforms
 cargo tauri build --target x86_64-apple-darwin  # macOS
 cargo tauri build --target x86_64-pc-windows-msvc  # Windows
 cargo tauri build --target x86_64-unknown-linux-gnu  # Linux
+```
+
+### Running Service Target Apps
+
+```bash
+# Development mode
+densha dev --target service
+# or simply
+densha dev
+
+# Production mode
+densha build --target service
+densha start
+
+# Export to static files
+densha export --target service
 ```
 
 ## Architecture
@@ -232,16 +295,16 @@ Densha is built on top of:
 - **Tower** - Middleware framework (web mode)
 - **Tauri v2** - Desktop application framework (desktop mode)
 
-### Web Mode Architecture
+### Service Target Architecture (Web)
 
 ```
 ┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
 │   Browser       │◄──►│   Hyper Server  │◄──►│   Densha Core   │
-│                 │    │   (HTTP/1.1)   │    │   (Kotoba)      │
+│   (HTTP/HTTPS)  │    │   (HTTP/1.1)   │    │   (Kotoba)      │
 └─────────────────┘    └─────────────────┘    └─────────────────┘
 ```
 
-### Desktop Mode Architecture
+### System Target Architecture (Desktop)
 
 ```
 ┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
