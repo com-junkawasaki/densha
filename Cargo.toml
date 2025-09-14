@@ -9,7 +9,7 @@ readme = "README.md"
 homepage = "https://github.com/jun784/densha"
 repository = "https://github.com/jun784/densha"
 keywords = ["web", "framework", "nextjs", "ssr", "rust"]
-categories = ["web-programming::http-server", "web-programming::framework"]
+categories = ["web-programming::http-server", "development-tools"]
 exclude = [
     "examples/**/*",
     "target/**/*",
