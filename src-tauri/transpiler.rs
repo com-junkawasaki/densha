@@ -3,12 +3,13 @@
 //! This module handles the transpilation of Kotoba DSL templates
 //! to HTML/CSS that can be served by the web application.
 //!
-//! Prepared to use the kotoba2tsx crate for Kotoba to TSX conversion.
-//! Currently uses built-in implementation as fallback.
+//! kotoba2tsx crate dependency has been added for future Kotoba to TSX conversion.
+//! Currently uses built-in implementation with TODO comments for kotoba2tsx integration.
 
 use crate::error::DenshaError;
 use crate::Result;
 use kotoba_jsonnet::evaluate_to_json;
+// use kotoba2tsx; // TODO: Integrate when API is clarified
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::Value as JsonValue;
@@ -49,7 +50,7 @@ impl KotobaTranspiler {
         }
     }
 
-    /// Load a template from file (supports .tsx, .kotoba, .kdl)
+    /// Load a template from file (supports .tsx, .kotoba)
     pub async fn load_template(&mut self, path: &Path) -> Result<()> {
         let content = tokio::fs::read_to_string(path).await?;
         let name = path.file_stem()
@@ -68,10 +69,6 @@ impl KotobaTranspiler {
             }
             "kotoba" => {
                 // Convert Kotoba DSL to TSX
-                self.kotoba_to_tsx(&content)?
-            }
-            "kdl" => {
-                // Convert KDL format to TSX
                 self.kotoba_to_tsx(&content)?
             }
             _ => content, // fallback
@@ -112,7 +109,7 @@ impl KotobaTranspiler {
                 // Recursively process subdirectories
                 Box::pin(self.load_templates_recursive(&path)).await?;
             } else if let Some(ext) = path.extension().and_then(|s| s.to_str()) {
-                if matches!(ext, "kdl" | "tsx" | "kotoba") {
+                if matches!(ext, "tsx" | "kotoba") {
                     println!("📄 Loading template: {}", path.display());
                     self.load_template(&path).await?;
                 }
@@ -138,8 +135,8 @@ impl KotobaTranspiler {
                 // For now, return the TSX content as-is or provide a placeholder
                 format!("<div id=\"root\">TSX Component: {}</div>", template_name)
             }
-            "kotoba" | "kdl" => {
-                // For Kotoba/KDL templates, check if they need processing
+            "kotoba" => {
+                // For Kotoba templates, check if they need processing
                 let processed_content = if template.content.contains('@') && template.content.contains('(') {
                     // Content appears to be raw Kotoba DSL, process it first
                     self.kotoba_to_tsx(&template.content)?
@@ -226,7 +223,7 @@ impl KotobaTranspiler {
     /// Process Kotoba DSL content using kotoba-jsonnet
     async fn process_kotoba_dsl(&self, dsl: &str, data: &serde_json::Value) -> Result<String> {
         // Convert Kotoba DSL to JSONnet format
-        let jsonnet_content = self.kotoba_dsl_to_jsonnet(dsl, data)?;
+        let jsonnet_content = self.kotoba_to_jsonnet(dsl)?;
 
         // Evaluate using kotoba-jsonnet
         match evaluate_to_json(&jsonnet_content) {
@@ -581,26 +578,20 @@ impl KotobaTranspiler {
         &self.templates
     }
 
-    /// Process Kotoba DSL templates (JSONnet-based, KDL format)
+    /// Process Kotoba DSL templates (JSONnet-based)
     pub async fn process_kotoba_template(&self, content: &str, data: Option<&serde_json::Value>) -> Result<String> {
         // Kotoba DSL is JSONnet-based, so we can process it as JSONnet
-        // Convert KDL-style Kotoba DSL to JSONnet format if needed
         let jsonnet_content = self.kotoba_to_jsonnet(content)?;
         self.process_jsonnet_template(&jsonnet_content, data).await
     }
 
-    /// Process KDL templates (JSONnet-based)
-    pub async fn process_kdl_template(&self, content: &str, data: Option<&serde_json::Value>) -> Result<String> {
-        // KDL templates are also JSONnet-based in the latest Kotoba design
-        // Convert KDL-style content to JSONnet format
-        let jsonnet_content = self.kotoba_to_jsonnet(content)?;
-        self.process_jsonnet_template(&jsonnet_content, data).await
-    }
 
     /// Convert Kotoba DSL to TSX format
+    /// TODO: Integrate kotoba2tsx crate when API is clarified
+    /// Currently uses built-in implementation as fallback
     fn kotoba_to_tsx(&self, kotoba_content: &str) -> Result<String> {
-        // Kotoba DSL is already JSX-like, but may contain component directives
-        // For now, process component directives and return as TSX
+        // TODO: Use kotoba2tsx crate for proper Kotoba to TSX conversion
+        // For now, use built-in implementation
         let mut tsx = kotoba_content.to_string();
 
         // Process component directives like @button, @card, etc.
@@ -612,30 +603,21 @@ impl KotobaTranspiler {
         Ok(tsx)
     }
 
-    /// Convert KDL-style DSL to TSX format
-    fn kdl_to_tsx(&self, kdl_content: &str) -> Result<String> {
-        // For now, treat KDL the same as Kotoba
-        self.kotoba_to_tsx(kdl_content)
-    }
 
-    /// Convert KDL-style DSL to JSONnet format
-    fn kotoba_to_jsonnet(&self, kdl_content: &str) -> Result<String> {
-        // Basic KDL to JSONnet conversion
-        // This is a simplified implementation - can be enhanced for full KDL support
-
+    /// Convert Kotoba DSL to JSONnet format
+    fn kotoba_to_jsonnet(&self, content: &str) -> Result<String> {
         // If the content already looks like JSON, return as-is
-        if kdl_content.trim().starts_with('{') {
-            return Ok(kdl_content.to_string());
+        if content.trim().starts_with('{') {
+            return Ok(content.to_string());
         }
 
-        // Simple KDL-like structure to JSONnet conversion
-        // For now, wrap the content in a basic JSONnet structure
+        // Simple Kotoba DSL to JSONnet conversion
         let jsonnet = format!(r#"
-// Converted from KDL format
+// Converted from Kotoba DSL
 {{
   metadata: {{
     title: "Kotoba Template",
-    description: "Converted from KDL format",
+    description: "Converted from Kotoba DSL",
     layout: "layout",
     styles: ["/globals.css"],
     scripts: []
@@ -657,18 +639,18 @@ impl KotobaTranspiler {
           {{
             type: "p",
             class: "text-center text-gray-600",
-            text: "This template was converted from KDL format. Length: {} characters"
+            text: "This template was converted from Kotoba DSL. Length: {} characters"
           }}
         ]
       }}
     ]
   }}
-}}"#, kdl_content.len());
+}}"#, content.len());
 
         Ok(jsonnet)
     }
 
-    /// Process JSONnet DSL templates using kotoba-kotobanet
+    /// Process JSONnet DSL templates
     pub async fn process_jsonnet_template(&self, content: &str, data: Option<&serde_json::Value>) -> Result<String> {
         // Prepare the JSONnet content with data if provided
         let jsonnet_content = if let Some(data_value) = data {

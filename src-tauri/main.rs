@@ -423,11 +423,6 @@ async fn handle_page_request(path: &str) -> Result<hyper::Response<hyper::Body>,
         &format!("app{}/page.kotoba", path)
     };
 
-    let kdl_path = if path == "/" {
-        "app/page.kotoba"
-    } else {
-        &format!("app{}/page.kotoba", path)
-    };
 
     // Try JSONnet first
     if std::path::Path::new(jsonnet_path).exists() {
@@ -439,10 +434,6 @@ async fn handle_page_request(path: &str) -> Result<hyper::Response<hyper::Body>,
         return process_kotoba_page(kotoba_path).await;
     }
 
-    // Fall back to KDL if others not found
-    if std::path::Path::new(kdl_path).exists() {
-        return process_template_file(kdl_path, "KDL").await;
-    }
 
     not_found_response()
 }
@@ -466,7 +457,6 @@ async fn process_template_file(template_path: &str, template_type: &str) -> Resu
             let html_result: Result<String, Box<dyn std::error::Error + Send + Sync>> = match template_type {
                 "JSONnet" => transpiler.process_jsonnet_template(&content, None).await,
                 "Kotoba" => transpiler.process_kotoba_template(&content, None).await,
-                "KDL" => transpiler.process_kdl_template(&content, None).await,
                 _ => Err(Box::new(densha::error::DenshaError::Template("Unknown template type".to_string()))),
             };
 
@@ -763,7 +753,6 @@ async fn build_pages(transpiler: &KotobaTranspiler, output_dir: &PathBuf, verbos
                     Ok(content) => {
                         let html_result = match extension.to_str() {
                             Some("kotoba") => transpiler.process_kotoba_template(&content, None).await,
-                            Some("kdl") => transpiler.process_kdl_template(&content, None).await,
                             Some("jsonnet") => transpiler.process_jsonnet_template(&content, None).await,
                             _ => continue,
                         };

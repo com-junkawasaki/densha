@@ -26,7 +26,7 @@ pub struct DenshaServer {
     static_handler: StaticFileHandler,
     /// Middleware chain
     middleware_chain: MiddlewareChain,
-    /// Kotoba transpiler for processing KDL templates
+    /// Kotoba transpiler for processing templates
     transpiler: Option<KotobaTranspiler>,
 }
 
