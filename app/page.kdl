@@ -1,28 +1,59 @@
-// Hello World Homepage - Kotoba Template
-// This demonstrates the basic usage of Densha with Kotoba templates
+// Hello World Homepage - Kotoba JSONnet Template
+// Following Kotoba's JSONnet-based DSL pattern
+//
+// File: app/page.jsonnet
 
-metadata {
-    layout "layout"
-    title "Welcome to Hello World"
-}
+local config = import 'config.jsonnet';
+local ui = import 'ui.jsonnet';
 
-template {
-    div class="max-w-4xl mx-auto" {
-        // Hero Section
-        section class="text-center py-16" {
-            h1 class="text-5xl font-bold text-gray-900 mb-6" {
-                "Hello, World! 🌍"
-            }
-            p class="text-xl text-gray-600 mb-8 max-w-2xl mx-auto" {
-                "Welcome to your first Densha application. This is a simple example "
-                "demonstrating how to use Kotoba templates with the Densha web framework."
-            }
+{
+  metadata: {
+    title: 'Welcome to Densha',
+    description: 'A modern web framework built with Kotoba',
+    layout: 'layout',
+    styles: ['/globals.css'],
+    scripts: [],
+  },
 
-            div class="space-x-4" {
-                @button(label="Get Started", variant="primary", size="lg") {}
-                @button(label="Learn More", variant="outline", size="lg") {}
-            }
-        }
+  template: {
+    type: 'div',
+    class: 'max-w-4xl mx-auto py-8',
+    children: [
+      // Hero Section
+      {
+        type: 'section',
+        class: 'text-center py-16',
+        children: [
+          {
+            type: 'h1',
+            class: 'text-5xl font-bold text-gray-900 mb-6',
+            text: '🚀 Welcome to Densha!',
+          },
+          {
+            type: 'p',
+            class: 'text-xl text-gray-600 mb-8 max-w-2xl mx-auto',
+            text: 'Experience the power of Kotoba\'s JSONnet-based DSL for building modern web applications.',
+          },
+          {
+            type: 'div',
+            class: 'space-x-4',
+            children: [
+              ui.button({
+                label: 'Get Started',
+                variant: 'primary',
+                size: 'lg',
+                href: '/docs',
+              }),
+              ui.button({
+                label: 'Learn More',
+                variant: 'outline',
+                size: 'lg',
+                href: '/about',
+              }),
+            ],
+          },
+        ],
+      },
 
         // Features Section
         section class="py-16" {

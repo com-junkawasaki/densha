@@ -7,8 +7,11 @@ use crate::error::DenshaError;
 use crate::Result;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
+use serde_json::Value as JsonValue;
 use std::collections::HashMap;
 use std::path::Path;
+
+// JSONnet support for DSL processing
 
 /// Kotoba template structure
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -405,6 +408,136 @@ impl KotobaTranspiler {
     pub fn templates(&self) -> &HashMap<String, KotobaTemplate> {
         &self.templates
     }
+
+    /// Process JSONnet DSL templates using external jsonnet command
+    pub async fn process_jsonnet_template(&self, content: &str, data: Option<&serde_json::Value>) -> Result<String> {
+        use tokio::process::Command;
+
+        // Write content to a temporary file
+        let temp_file_path = std::env::temp_dir().join(format!("densha_template_{}.jsonnet", std::process::id()));
+        tokio::fs::write(&temp_file_path, content).await.map_err(|e| {
+            Box::new(DenshaError::Template(format!(
+                "Failed to write temporary JSONnet file: {}", e
+            )))
+        })?;
+
+        // Prepare jsonnet command
+        let mut cmd = Command::new("jsonnet");
+        cmd.arg(temp_file_path.to_str().unwrap());
+
+        // Execute jsonnet command
+        let output = cmd.output().await.map_err(|e| {
+            Box::new(DenshaError::Template(format!(
+                "Failed to execute jsonnet command: {}. Make sure jsonnet is installed.", e
+            )))
+        })?;
+
+        // Cleanup temp file
+        let _ = tokio::fs::remove_file(&temp_file_path).await;
+
+        if output.status.success() {
+            let result = String::from_utf8_lossy(&output.stdout).to_string();
+
+            // Parse the JSONnet result as JSON and convert to HTML
+            match serde_json::from_str::<JsonValue>(&result) {
+                Ok(json_value) => self.json_to_html(&json_value),
+                Err(e) => Err(Box::new(DenshaError::Template(format!(
+                    "JSONnet result parsing failed: {}", e
+                ))))
+            }
+        } else {
+            let error_msg = String::from_utf8_lossy(&output.stderr).to_string();
+            Err(Box::new(DenshaError::Template(format!(
+                "JSONnet evaluation failed: {}", error_msg
+            ))))
+        }
+    }
+
+    /// Convert JSON result to HTML
+    fn json_to_html(&self, json_value: &JsonValue) -> Result<String> {
+        match json_value {
+            JsonValue::Object(obj) => {
+                let template = obj.get("template");
+                let metadata = obj.get("metadata");
+
+                let mut head_html = String::new();
+                let mut body_html = String::new();
+
+                // Process metadata for head
+                if let Some(JsonValue::Object(meta)) = metadata {
+                    if let Some(JsonValue::String(title)) = meta.get("title") {
+                        head_html.push_str(&format!("<title>{}</title>", title));
+                    }
+                }
+
+                // Process template for body
+                if let Some(template_obj) = template {
+                    body_html.push_str(&self.render_json_element(template_obj)?);
+                }
+
+                Ok(format!("{}{}", head_html, body_html))
+            }
+            _ => Err(Box::new(DenshaError::Template(
+                "JSON template must be an object with 'template' field".to_string()
+            ))),
+        }
+    }
+
+    /// Render a JSON element to HTML
+    fn render_json_element(&self, element: &JsonValue) -> Result<String> {
+        match element {
+            JsonValue::Object(obj) => {
+                let element_type = obj.get("type");
+                let class = obj.get("class");
+                let text = obj.get("text");
+                let children = obj.get("children");
+                let href = obj.get("href");
+
+                let mut html = String::new();
+
+                if let Some(JsonValue::String(tag)) = element_type {
+                    html.push_str(&format!("<{}", tag));
+
+                    // Add class attribute
+                    if let Some(JsonValue::String(class_val)) = class {
+                        html.push_str(&format!(" class=\"{}\"", class_val));
+                    }
+
+                    // Add href attribute for links
+                    if let Some(JsonValue::String(href_val)) = href {
+                        html.push_str(&format!(" href=\"{}\"", href_val));
+                    }
+
+                    html.push_str(">");
+
+                    // Add text content
+                    if let Some(JsonValue::String(text_val)) = text {
+                        html.push_str(text_val);
+                    }
+
+                    // Render children
+                    if let Some(JsonValue::Array(child_array)) = children {
+                        for child in child_array {
+                            html.push_str(&self.render_json_element(child)?);
+                        }
+                    }
+
+                    html.push_str(&format!("</{}>", tag));
+                }
+
+                Ok(html)
+            }
+            JsonValue::Array(arr) => {
+                let mut html = String::new();
+                for item in arr {
+                    html.push_str(&self.render_json_element(item)?);
+                }
+                Ok(html)
+            }
+            JsonValue::String(s) => Ok(s.clone()),
+            _ => Ok(String::new()),
+        }
+    }
 }
 
 impl Default for KotobaTranspiler {
@@ -532,4 +665,5 @@ mod tests {
         assert!(transpiler.evaluate_condition("items", &data));
         assert!(!transpiler.evaluate_condition("user.admin", &data));
     }
+
 }

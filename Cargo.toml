@@ -33,11 +33,14 @@ base64 = "0.21"
 uuid = { version = "1.0", features = ["v4"] }
 toml = "0.8"  # TOML configuration support
 
-# Kotoba framework dependencies - latest versions from GitHub
-kotoba-core = { git = "https://github.com/jun784/kotoba", branch = "main" }
-kotoba-web = { git = "https://github.com/jun784/kotoba", branch = "main" }
-kotoba-query = { git = "https://github.com/jun784/kotoba", branch = "main" }
-kotoba-types = { git = "https://github.com/jun784/kotoba", branch = "main" }
+# JSONnet support via external command
+# Note: Using external jsonnet command for processing
+
+# Kotoba framework dependencies - temporarily commented out for compatibility
+# kotoba-core = { git = "https://github.com/jun784/kotoba", branch = "main" }
+# kotoba-web = { git = "https://github.com/jun784/kotoba", branch = "main" }
+# kotoba-query = { git = "https://github.com/jun784/kotoba", branch = "main" }
+# kotoba-types = { git = "https://github.com/jun784/kotoba", branch = "main" }
 
 [dev-dependencies]
 tempfile = "3.0"
