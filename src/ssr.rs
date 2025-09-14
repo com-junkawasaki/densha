@@ -63,6 +63,7 @@ impl SSREngine {
             title: "Densha App", // You could extract this from data
             styles: vec![],
             scripts: vec![],
+            json_data: serde_json::to_value(data)?,
         };
 
         let html = self.templates.render_template(&self.layout_template, &layout_data)?;
@@ -138,6 +139,7 @@ struct LayoutData<'a> {
     title: &'a str,
     styles: Vec<String>,
     scripts: Vec<String>,
+    json_data: serde_json::Value,
 }
 
 /// Page component trait for server-side rendering
@@ -221,7 +223,7 @@ mod tests {
 
     #[test]
     fn test_default_layout_rendering() {
-        let engine = SSREngine::new();
+        let mut engine = SSREngine::new();
 
         // Create a simple template
         engine.templates.register_template_string("test", "<h1>Hello {{name}}</h1>").unwrap();
@@ -236,8 +238,8 @@ mod tests {
 
     #[tokio::test]
     async fn test_static_generation() {
-        let engine = SSREngine::new();
-        engine.templates.register_template_string("page", "<div>{{content}}</div>").unwrap();
+        let mut engine = SSREngine::new();
+        engine.templates.register_template_string("test", "<div>{{content}}</div>").unwrap();
 
         let generator = StaticGenerator::new(&engine);
         let temp_dir = TempDir::new().unwrap();

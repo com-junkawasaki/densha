@@ -251,20 +251,20 @@ mod tests {
     fn test_file_path_to_route_path() {
         let router = Router::new();
 
-        // Test basic page
-        let path = Path::new("pages/index.rs");
+        // Test basic page (relative path from pages directory)
+        let path = Path::new("index.rs");
         assert_eq!(router.file_path_to_route_path(path, ""), "/");
 
-        // Test nested page
-        let path = Path::new("pages/about.rs");
+        // Test nested page (relative path from pages directory)
+        let path = Path::new("about.rs");
         assert_eq!(router.file_path_to_route_path(path, ""), "/about");
 
-        // Test dynamic route
-        let path = Path::new("pages/posts/[id].rs");
+        // Test dynamic route (relative path from pages directory)
+        let path = Path::new("posts/[id].rs");
         assert_eq!(router.file_path_to_route_path(path, ""), "/posts/:id");
 
-        // Test API route
-        let path = Path::new("pages/users.rs");
+        // Test API route (relative path from api directory)
+        let path = Path::new("users.rs");
         assert_eq!(router.file_path_to_route_path(path, "/api"), "/api/users");
     }
 

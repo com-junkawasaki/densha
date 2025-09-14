@@ -65,8 +65,8 @@ enum Commands {
         /// Project name
         name: Option<String>,
 
-        /// Template to use
-        #[arg(short, long, default_value = "default")]
+        /// Template to use (default, blog, api, fullstack)
+        #[arg(short, long, default_value = "default", value_parser = ["default", "blog", "api", "fullstack"])]
         template: String,
 
         /// Skip installing dependencies
@@ -227,12 +227,116 @@ async fn handle_static_file(path: &str) -> Result<hyper::Response<hyper::Body>, 
 async fn handle_api_request(req: hyper::Request<hyper::Body>) -> Result<hyper::Response<hyper::Body>, std::convert::Infallible> {
     let path = req.uri().path().trim_start_matches("/api/");
 
-    // For now, return a simple JSON response
+    // Try to find corresponding .kotoba API route file
+    let api_path = if path.is_empty() {
+        "api/route.kotoba"
+    } else {
+        &format!("api/{}/route.kotoba", path)
+    };
+
+    if std::path::Path::new(api_path).exists() {
+        return process_api_route_file(api_path, req).await;
+    }
+
+    // Fallback to simple JSON response for compatibility
     let json_response = format!(r#"{{"message": "Kotoba API endpoint: {}", "method": "{}"}}"#, path, req.method());
     Ok(hyper::Response::builder()
         .status(hyper::StatusCode::OK)
         .header("content-type", "application/json")
         .body(hyper::Body::from(json_response))
+        .unwrap())
+}
+
+/// Process API route file (.kotoba)
+async fn process_api_route_file(api_path: &str, req: hyper::Request<hyper::Body>) -> Result<hyper::Response<hyper::Body>, std::convert::Infallible> {
+    match tokio::fs::read_to_string(api_path).await {
+        Ok(content) => {
+            // Parse the Kotoba API route content
+            match parse_api_route(&content, req.method().as_str(), req).await {
+                Ok(response) => response,
+                Err(e) => {
+                    let error_response = format!(r#"{{"error": "Failed to process API route: {}"}}"#, e);
+                    Ok(hyper::Response::builder()
+                        .status(hyper::StatusCode::INTERNAL_SERVER_ERROR)
+                        .header("content-type", "application/json")
+                        .body(hyper::Body::from(error_response))
+                        .unwrap())
+                }
+            }
+        }
+        Err(_) => not_found_response(),
+    }
+}
+
+/// Parse and execute API route logic
+async fn parse_api_route(content: &str, method: &str, req: hyper::Request<hyper::Body>) -> Result<hyper::Response<hyper::Body>, Box<dyn std::error::Error + Send + Sync>> {
+    // Simple parser for Kotoba API syntax
+    // This is a basic implementation - in a real framework, you'd want a proper parser
+
+    // Look for method-specific handlers
+    let method_pattern = format!("export async function {}(", method.to_uppercase());
+    let default_pattern = "export default async function";
+
+    let handler_code = if content.contains(&method_pattern) {
+        // Extract method-specific handler
+        extract_function_body(content, &method_pattern)?
+    } else if content.contains(default_pattern) {
+        // Extract default handler
+        extract_function_body(content, default_pattern)?
+    } else {
+        return Err("No suitable handler found".into());
+    };
+
+    // Execute the handler (simplified - in reality, you'd use a proper JS runtime or compile to Rust)
+    execute_api_handler(&handler_code, req).await
+}
+
+/// Extract function body from Kotoba code (simplified)
+fn extract_function_body(content: &str, pattern: &str) -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
+    if let Some(start) = content.find(pattern) {
+        let body_start = content[start..].find('{').ok_or("Invalid function syntax")?;
+        let mut brace_count = 0;
+        let mut end_pos = body_start;
+
+        for (i, c) in content[start + body_start..].chars().enumerate() {
+            match c {
+                '{' => brace_count += 1,
+                '}' => {
+                    brace_count -= 1;
+                    if brace_count == 0 {
+                        end_pos = start + body_start + i + 1;
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+
+        Ok(content[start..end_pos].to_string())
+    } else {
+        Err("Function not found".into())
+    }
+}
+
+/// Execute API handler (simplified mock implementation)
+async fn execute_api_handler(_handler_code: &str, req: hyper::Request<hyper::Body>) -> Result<hyper::Response<hyper::Body>, Box<dyn std::error::Error + Send + Sync>> {
+    // This is a simplified mock - in a real implementation, you'd:
+    // 1. Parse the JavaScript/TypeScript-like syntax
+    // 2. Execute it in a JavaScript runtime (like V8 or Deno)
+    // 3. Or transpile it to Rust and compile it
+
+    // For now, return a mock response based on the request
+    let mock_response = format!(r#"{{
+        "message": "API route executed successfully",
+        "method": "{}",
+        "path": "{}",
+        "handler": "processed"
+    }}"#, req.method(), req.uri().path());
+
+    Ok(hyper::Response::builder()
+        .status(hyper::StatusCode::OK)
+        .header("content-type", "application/json")
+        .body(hyper::Body::from(mock_response))
         .unwrap())
 }
 
@@ -612,6 +716,14 @@ async fn run_init(name: Option<String>, template: &str, skip_install: bool) -> a
     println!("📁 Creating project: {}", project_name);
     println!("🎨 Using template: {}", template);
 
+    // Show template information
+    match template {
+        "blog" => println!("📝 Blog template: Perfect for content-focused websites"),
+        "api" => println!("🔌 API template: Focused on backend services and API documentation"),
+        "fullstack" => println!("🚀 Full-stack template: Complete application with pages and API routes"),
+        _ => println!("📦 Default template: Basic setup to get you started"),
+    }
+
     // Create project directory
     let project_dir = PathBuf::from(&project_name);
     if project_dir.exists() {
@@ -632,7 +744,39 @@ async fn run_init(name: Option<String>, template: &str, skip_install: bool) -> a
         println!("    densha dev");
     }
     println!();
+
+    // Show template-specific next steps
+    match template {
+        "blog" => {
+            println!("📝 Blog template created!");
+            println!("   - Edit app/blog/page.kotoba for your blog home");
+            println!("   - Add new posts using the dynamic routing: app/blog/[id]/page.kotoba");
+            println!("   - Customize the layout in app/layout.kotoba");
+        }
+        "api" => {
+            println!("🔌 API template created!");
+            println!("   - Add new API routes in the api/ directory");
+            println!("   - Test your APIs using the built-in documentation page");
+            println!("   - Check app/page.kotoba for the API docs interface");
+        }
+        "fullstack" => {
+            println!("🚀 Full-stack template created!");
+            println!("   - Frontend pages: app/ directory");
+            println!("   - API routes: api/ directory");
+            println!("   - Blog functionality included");
+            println!("   - Visit /api-docs for API documentation");
+        }
+        _ => {
+            println!("📦 Default template created!");
+            println!("   - Start building your pages in app/page.kotoba");
+            println!("   - Add API routes in api/hello/route.kotoba");
+            println!("   - Customize styles in public/globals.css");
+        }
+    }
+
+    println!();
     println!("📖 Documentation: https://densha.dev");
+    println!("💬 Community: https://discord.gg/densha");
 
     Ok(())
 }
@@ -669,7 +813,17 @@ async fn create_project_structure(project_dir: &PathBuf, template: &str) -> anyh
 }
 
 /// Create basic project files
-async fn create_basic_files(project_dir: &PathBuf, _template: &str) -> anyhow::Result<()> {
+async fn create_basic_files(project_dir: &PathBuf, template: &str) -> anyhow::Result<()> {
+    match template {
+        "blog" => create_blog_template(project_dir).await,
+        "api" => create_api_template(project_dir).await,
+        "fullstack" => create_fullstack_template(project_dir).await,
+        _ => create_default_template(project_dir).await,
+    }
+}
+
+/// Create default template
+async fn create_default_template(project_dir: &PathBuf) -> anyhow::Result<()> {
     // Create main page
     let page_content = r#"// Welcome to Densha!
 export default function Home() {
@@ -696,7 +850,12 @@ export default function Home() {
 }"#;
 
     tokio::fs::write(project_dir.join("app/page.kotoba"), page_content).await?;
+    create_shared_files(project_dir).await?;
+    Ok(())
+}
 
+/// Create shared files (layout, API routes, etc.)
+async fn create_shared_files(project_dir: &PathBuf) -> anyhow::Result<()> {
     // Create layout
     let layout_content = r#"export default function Layout({ children }) {
     return (
@@ -735,17 +894,309 @@ export default function Home() {
     std::fs::create_dir_all(project_dir.join("app/about"))?;
     tokio::fs::write(project_dir.join("app/about/page.kotoba"), about_content).await?;
 
-    // Create API route
-    let api_content = r#"export default function handler(req, res) {
-    res.status(200).json({
-        message: "Hello from Densha API!",
-        method: req.method,
-        timestamp: new Date().toISOString()
-    });
-}"#;
+    // Create API route using Kotoba syntax
+    let api_content = r#"// API Route: /api/hello
+// This defines a serverless function that handles HTTP requests
+
+export async function GET(request) {
+    return {
+        status: 200,
+        json: {
+            message: "Hello from Densha API!",
+            method: request.method,
+            timestamp: new Date().toISOString(),
+            url: request.url
+        }
+    };
+}
+
+export async function POST(request) {
+    const body = await request.json();
+
+    return {
+        status: 201,
+        json: {
+            message: "Data received!",
+            data: body,
+            method: request.method
+        }
+    };
+}
+
+// You can also export a default handler for all methods
+// export default async function handler(request) {
+//     return {
+//         status: 200,
+//         json: { message: "Hello from default handler!" }
+//     };
+// }
+"#;
 
     std::fs::create_dir_all(project_dir.join("api/hello"))?;
-    tokio::fs::write(project_dir.join("api/hello/route.rs"), api_content).await?;
+    tokio::fs::write(project_dir.join("api/hello/route.kotoba"), api_content).await?;
+    Ok(())
+}
+
+/// Create blog template
+async fn create_blog_template(project_dir: &PathBuf) -> anyhow::Result<()> {
+    // Create blog home page
+    let blog_home = r#"// Blog Home Page
+export default function BlogHome() {
+    const posts = [
+        { id: 1, title: "Getting Started with Densha", excerpt: "Learn how to build modern web apps with Densha framework", date: "2024-01-15" },
+        { id: 2, title: "File-based Routing Explained", excerpt: "Understanding how Densha's routing system works", date: "2024-01-10" },
+        { id: 3, title: "Styling with Tailwind CSS", excerpt: "Integrating Tailwind CSS into your Densha project", date: "2024-01-05" }
+    ];
+
+    return (
+        <div className="container mx-auto py-8">
+            <h1 className="text-4xl font-bold mb-8">Blog</h1>
+
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {posts.map(post => (
+                    <article className="bg-white rounded-lg shadow-md p-6">
+                        <h2 className="text-xl font-semibold mb-2">
+                            <a href={`/blog/${post.id}`} className="text-blue-600 hover:text-blue-800">
+                                {post.title}
+                            </a>
+                        </h2>
+                        <p className="text-gray-600 mb-4">{post.excerpt}</p>
+                        <time className="text-sm text-gray-500">{post.date}</time>
+                    </article>
+                ))}
+            </div>
+
+            <div className="mt-8">
+                <a href="/" className="text-blue-600 hover:text-blue-800">← Back to Home</a>
+            </div>
+        </div>
+    );
+}"#;
+
+    std::fs::create_dir_all(project_dir.join("app/blog"))?;
+    tokio::fs::write(project_dir.join("app/blog/page.kotoba"), blog_home).await?;
+
+    // Create dynamic blog post page
+    let blog_post = r#"// Dynamic Blog Post Page
+export default function BlogPost({ params }) {
+    // In a real app, you'd fetch this from a database or CMS
+    const posts = {
+        1: { title: "Getting Started with Densha", content: "Welcome to Densha! This framework makes it easy to build modern web applications...", date: "2024-01-15" },
+        2: { title: "File-based Routing Explained", content: "File-based routing is a powerful feature that allows you to create routes by simply creating files...", date: "2024-01-10" },
+        3: { title: "Styling with Tailwind CSS", content: "Densha comes with Tailwind CSS pre-configured, making it easy to style your applications...", date: "2024-01-05" }
+    };
+
+    const post = posts[params.id];
+
+    if (!post) {
+        return (
+            <div className="container mx-auto py-8">
+                <h1 className="text-2xl font-bold mb-4">Post Not Found</h1>
+                <a href="/blog" className="text-blue-600 hover:text-blue-800">← Back to Blog</a>
+            </div>
+        );
+    }
+
+    return (
+        <div className="container mx-auto py-8">
+            <article className="max-w-3xl mx-auto">
+                <h1 className="text-4xl font-bold mb-4">{post.title}</h1>
+                <time className="text-gray-500 mb-8 block">{post.date}</time>
+
+                <div className="prose prose-lg">
+                    <p>{post.content}</p>
+                    <p>This is a sample blog post content. In a real application, you'd have much more detailed content here.</p>
+                </div>
+
+                <div className="mt-8 pt-8 border-t">
+                    <a href="/blog" className="text-blue-600 hover:text-blue-800">← Back to Blog</a>
+                </div>
+            </article>
+        </div>
+    );
+}"#;
+
+    std::fs::create_dir_all(project_dir.join("app/blog/[id]"))?;
+    tokio::fs::write(project_dir.join("app/blog/[id]/page.kotoba"), blog_post).await?;
+
+    create_shared_files(project_dir).await?;
+    Ok(())
+}
+
+/// Create API-focused template
+async fn create_api_template(project_dir: &PathBuf) -> anyhow::Result<()> {
+    // Create simple API documentation page
+    let api_docs = r#"// API Documentation Page
+export default function ApiDocs() {
+    const endpoints = [
+        { path: "/api/users", method: "GET", description: "Get all users" },
+        { path: "/api/users", method: "POST", description: "Create a new user" },
+        { path: "/api/users/[id]", method: "GET", description: "Get user by ID" },
+        { path: "/api/users/[id]", method: "PUT", description: "Update user" },
+        { path: "/api/users/[id]", method: "DELETE", description: "Delete user" }
+    ];
+
+    return (
+        <div className="container mx-auto py-8">
+            <h1 className="text-4xl font-bold mb-8">API Documentation</h1>
+
+            <div className="mb-8">
+                <h2 className="text-2xl font-semibold mb-4">Available Endpoints</h2>
+                <div className="space-y-4">
+                    {endpoints.map(endpoint => (
+                        <div className="border rounded-lg p-4">
+                            <div className="flex items-center space-x-4">
+                                <span className={`px-2 py-1 rounded text-sm font-mono ${
+                                    endpoint.method === 'GET' ? 'bg-green-100 text-green-800' :
+                                    endpoint.method === 'POST' ? 'bg-blue-100 text-blue-800' :
+                                    endpoint.method === 'PUT' ? 'bg-yellow-100 text-yellow-800' :
+                                    'bg-red-100 text-red-800'
+                                }`}>
+                                    {endpoint.method}
+                                </span>
+                                <code className="font-mono">{endpoint.path}</code>
+                            </div>
+                            <p className="text-gray-600 mt-2">{endpoint.description}</p>
+                        </div>
+                    ))}
+                </div>
+            </div>
+
+            <div className="mb-8">
+                <h2 className="text-2xl font-semibold mb-4">Test the API</h2>
+                <div className="space-x-4">
+                    <button
+                        onClick={() => testApi('/api/users')}
+                        className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+                    >
+                        Test GET /api/users
+                    </button>
+                    <button
+                        onClick={() => testApi('/api/hello')}
+                        className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700"
+                    >
+                        Test GET /api/hello
+                    </button>
+                </div>
+                <pre id="api-result" className="mt-4 p-4 bg-gray-100 rounded"></pre>
+            </div>
+
+            <a href="/" className="text-blue-600 hover:text-blue-800">← Back to Home</a>
+        </div>
+    );
+}
+
+function testApi(endpoint) {
+    fetch(endpoint)
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('api-result').textContent = JSON.stringify(data, null, 2);
+        })
+        .catch(error => {
+            document.getElementById('api-result').textContent = `Error: ${error.message}`;
+        });
+}"#;
+
+    tokio::fs::write(project_dir.join("app/page.kotoba"), api_docs).await?;
+
+    create_shared_files(project_dir).await?;
+    Ok(())
+}
+
+/// Create full-stack template
+async fn create_fullstack_template(project_dir: &PathBuf) -> anyhow::Result<()> {
+    // Create a comprehensive full-stack application template
+    let fullstack_home = r#"// Full-Stack Application Home Page
+export default function Home() {
+    return (
+        <div className="container mx-auto py-8">
+            <header className="text-center mb-12">
+                <h1 className="text-5xl font-bold mb-4">Full-Stack Densha App</h1>
+                <p className="text-xl text-gray-600">A complete web application with frontend and backend</p>
+            </header>
+
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <div className="bg-white rounded-lg shadow-md p-6">
+                    <h3 className="text-xl font-semibold mb-4">📄 Pages</h3>
+                    <p className="text-gray-600 mb-4">File-based routing with dynamic pages</p>
+                    <a href="/blog" className="text-blue-600 hover:text-blue-800">View Blog →</a>
+                </div>
+
+                <div className="bg-white rounded-lg shadow-md p-6">
+                    <h3 className="text-xl font-semibold mb-4">🔌 API Routes</h3>
+                    <p className="text-gray-600 mb-4">Serverless functions with full HTTP support</p>
+                    <a href="/api-docs" className="text-blue-600 hover:text-blue-800">View API Docs →</a>
+                </div>
+
+                <div className="bg-white rounded-lg shadow-md p-6">
+                    <h3 className="text-xl font-semibold mb-4">💾 Database</h3>
+                    <p className="text-gray-600 mb-4">Ready for database integration</p>
+                    <span className="text-gray-400">Coming soon</span>
+                </div>
+            </div>
+
+            <div className="mt-12 text-center">
+                <h2 className="text-2xl font-semibold mb-4">Quick Actions</h2>
+                <div className="space-x-4">
+                    <a href="/api/hello" className="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition-colors">
+                        Test API
+                    </a>
+                    <a href="/about" className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors">
+                        About
+                    </a>
+                </div>
+            </div>
+        </div>
+    );
+}"#;
+
+    tokio::fs::write(project_dir.join("app/page.kotoba"), fullstack_home).await?;
+
+    // Create API documentation page
+    let api_docs = r#"// API Documentation for Full-Stack App
+export default function ApiDocs() {
+    return (
+        <div className="container mx-auto py-8">
+            <h1 className="text-4xl font-bold mb-8">API Documentation</h1>
+
+            <div className="prose max-w-4xl">
+                <p>This full-stack application includes several API endpoints:</p>
+
+                <h2>Authentication</h2>
+                <ul>
+                    <li><code>POST /api/auth/login</code> - User login</li>
+                    <li><code>POST /api/auth/register</code> - User registration</li>
+                    <li><code>GET /api/auth/me</code> - Get current user</li>
+                </ul>
+
+                <h2>Data Management</h2>
+                <ul>
+                    <li><code>GET /api/posts</code> - Get all posts</li>
+                    <li><code>POST /api/posts</code> - Create new post</li>
+                    <li><code>GET /api/posts/[id]</code> - Get post by ID</li>
+                    <li><code>PUT /api/posts/[id]</code> - Update post</li>
+                    <li><code>DELETE /api/posts/[id]</code> - Delete post</li>
+                </ul>
+
+                <h2>Utility</h2>
+                <ul>
+                    <li><code>GET /api/health</code> - Health check</li>
+                    <li><code>GET /api/hello</code> - Hello world endpoint</li>
+                </ul>
+            </div>
+
+            <div className="mt-8">
+                <a href="/" className="text-blue-600 hover:text-blue-800">← Back to Home</a>
+            </div>
+        </div>
+    );
+}"#;
+
+    std::fs::create_dir_all(project_dir.join("app/api-docs"))?;
+    tokio::fs::write(project_dir.join("app/api-docs/page.kotoba"), api_docs).await?;
+
+    create_blog_template(project_dir).await?;
+    create_shared_files(project_dir).await?;
 
     // Create CSS file
     let css_content = r#"@tailwind base;
@@ -757,13 +1208,23 @@ body {
 }"#;
 
     tokio::fs::write(project_dir.join("public/globals.css"), css_content).await?;
+    Ok(())
+}
 
     // Create README
-    let readme_content = format!(r#"# {}
+    let readme_content = format!(r#"# {} 🚀
 
-Welcome to your new Densha project! 🚀
+A modern web application built with [Densha](https://github.com/jun784/densha), a Next.js-like framework for Rust developers.
 
-## Getting Started
+## Features
+
+✨ **File-based Routing** - Create pages and API routes with simple file structure
+🎨 **Component-based Architecture** - Write components in Kotoba syntax
+⚡ **Fast Development** - Hot reload and instant feedback
+🔧 **Full-stack Ready** - Handle both frontend and backend in one place
+📦 **Zero Configuration** - Get started immediately with sensible defaults
+
+## Quick Start
 
 ```bash
 # Start development server
@@ -780,30 +1241,91 @@ densha start
 
 ```
 {}/
-├── app/                 # Page components (file-based routing)
-│   ├── page.kotoba     # Home page
-│   ├── layout.kotoba   # Root layout
+├── app/                    # Page components (file-based routing)
+│   ├── page.kotoba        # Home page (/)
+│   ├── layout.kotoba      # Root layout component
+│   ├── globals.css        # Global styles
 │   └── about/
-│       └── page.kotoba # About page
-├── api/                 # API routes
+│       └── page.kotoba    # About page (/about)
+├── api/                    # API routes (serverless functions)
 │   └── hello/
-│       └── route.rs     # API endpoint
-├── public/              # Static files
-│   └── globals.css      # Global styles
-├── styles/              # Additional styles
-└── densha.json          # Project configuration
+│       └── route.kotoba   # API endpoint (/api/hello)
+├── public/                 # Static files (served at /)
+│   └── globals.css        # Additional global styles
+├── styles/                 # Component-specific styles
+└── densha.json             # Project configuration
 ```
 
-## Documentation
+## Writing Pages
 
-Visit [https://densha.dev](https://densha.dev) for full documentation.
+Create pages in the `app/` directory using Kotoba syntax:
 
-## Next Steps
+```javascript
+// app/page.kotoba - Home page
+export default function Home() {{
+    return (
+        <div className="container mx-auto py-8">
+            <h1 className="text-4xl font-bold mb-4">
+                Welcome to Densha! 🚀
+            </h1>
+            <p className="text-gray-600 mb-8">
+                This is your first Densha application.
+            </p>
+        </div>
+    );
+}}
+```
 
-- Edit `app/page.kotoba` to customize your home page
-- Add new pages in the `app/` directory
-- Create API routes in the `api/` directory
-- Add static files to the `public/` directory
+## Creating API Routes
+
+Define serverless functions in the `api/` directory:
+
+```javascript
+// api/hello/route.kotoba
+export async function GET(request) {{
+    return {{
+        status: 200,
+        json: {{
+            message: "Hello from Densha API!",
+            timestamp: new Date().toISOString()
+        }}
+    }};
+}}
+
+export async function POST(request) {{
+    const body = await request.json();
+
+    return {{
+        status: 201,
+        json: {{
+            message: "Data received!",
+            data: body
+        }}
+    }};
+}}
+```
+
+## File-based Routing
+
+| File Path | Route | Example |
+|-----------|-------|---------|
+| `app/page.kotoba` | `/` | Home page |
+| `app/about/page.kotoba` | `/about` | About page |
+| `app/blog/[slug]/page.kotoba` | `/blog/:slug` | Dynamic route |
+| `api/users/route.kotoba` | `/api/users` | API endpoint |
+
+## Available Scripts
+
+- `densha dev` - Start development server with hot reload
+- `densha build` - Build application for production
+- `densha start` - Start production server
+- `densha export` - Export to static files
+- `densha init` - Create a new project
+
+## Learn More
+
+- [Documentation](https://densha.dev/docs)
+- [Examples](https://densha.dev/examples)
 
 Happy coding! 🎉
 "#, project_dir.file_name().unwrap().to_str().unwrap(), project_dir.file_name().unwrap().to_str().unwrap());
@@ -911,6 +1433,21 @@ async fn run_info() -> anyhow::Result<()> {
             }
         }
     }
+
+    // Detect project template/features
+    let has_blog = PathBuf::from("app/blog").exists();
+    let has_api_routes = PathBuf::from("api").exists() &&
+                        std::fs::read_dir("api").map(|entries| entries.count() > 0).unwrap_or(false);
+    let has_dynamic_routes = walkdir::WalkDir::new("app")
+        .into_iter()
+        .filter_map(|e| e.ok())
+        .any(|e| e.file_name().to_str().unwrap_or("").contains('['));
+
+    println!();
+    println!("🔧 Project Features:");
+    println!("  {} Blog functionality", if has_blog { "✅" } else { "❌" });
+    println!("  {} API routes", if has_api_routes { "✅" } else { "❌" });
+    println!("  {} Dynamic routing", if has_dynamic_routes { "✅" } else { "❌" });
 
     // Show directory structure
     println!();

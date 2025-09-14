@@ -213,14 +213,10 @@ impl AssetPipeline {
     /// Simple CSS minification
     fn minify_css(&self, content: &str) -> String {
         content
-            .lines()
-            .map(|line| line.trim())
-            .filter(|line| !line.is_empty())
-            .collect::<Vec<_>>()
-            .join("")
-            .replace(" {", "{")
-            .replace(": ", ":")
-            .replace("; ", ";")
+            .replace(" ", "")
+            .replace("\n", "")
+            .replace("\t", "")
+            .replace("  ", "")
     }
 
     /// Simple JS minification
