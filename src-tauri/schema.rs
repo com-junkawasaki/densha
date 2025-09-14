@@ -42,16 +42,16 @@ impl KotobaValidator {
 
     /// Validate a .kotoba file (DSL/Jsonnet)
     pub fn validate_kotoba(&self, content: &str) -> ValidationResult {
+        // First try to parse as JSON (direct DSL format)
+        if let Ok(json_value) = serde_json::from_str::<Value>(content) {
+            // Successfully parsed as JSON, validate against DSL schema
+            return self.validate_json_value(json_value);
+        }
+
         #[cfg(feature = "dsl-parser")]
         {
             // Use kotoba-jsonnet to parse and validate DSL
-            match self.parse_and_validate_with_kotoba(content) {
-                Ok(result) => result,
-                Err(e) => ValidationResult {
-                    is_valid: false,
-                    errors: vec![format!("DSL parsing error: {}", e)],
-                },
-            }
+            self.parse_and_validate_with_kotoba(content)
         }
 
         #[cfg(not(feature = "dsl-parser"))]
@@ -75,7 +75,7 @@ impl KotobaValidator {
     }
 
     #[cfg(feature = "dsl-parser")]
-    fn parse_and_validate_with_kotoba(&self, content: &str) -> anyhow::Result<ValidationResult> {
+    fn parse_and_validate_with_kotoba(&self, content: &str) -> ValidationResult {
         // Use kotoba-jsonnet to parse the DSL content
         // kotoba-jsonnet自体がDSLなので、直接Jsonnetとして扱う
 
@@ -90,22 +90,21 @@ impl KotobaValidator {
                 if content.contains("template {") || content.contains("metadata {") {
                     match self.parse_basic_dsl(content) {
                         Ok(json_value) => self.validate_json_value(json_value),
-                        Err(e) => Ok(ValidationResult {
+                        Err(e) => ValidationResult {
                             is_valid: false,
                             errors: vec![format!("DSL parsing failed: {}", e)],
-                        }),
+                        },
                     }
                 } else {
-                    Ok(ValidationResult {
+                    ValidationResult {
                         is_valid: false,
                         errors: vec!["Content is not valid DSL/Jsonnet".to_string()],
-                    })
+                    }
                 }
             }
         }
     }
 
-    #[cfg(feature = "dsl-parser")]
     fn try_parse_with_jsonnet(&self, content: &str) -> anyhow::Result<Value> {
         // Use kotoba-jsonnet to parse the content
         // This assumes kotoba-jsonnet provides a JsonnetVm or similar API
@@ -119,7 +118,6 @@ impl KotobaValidator {
         Err(anyhow::anyhow!("Jsonnet parsing not yet implemented"))
     }
 
-    #[cfg(feature = "dsl-parser")]
     fn parse_basic_dsl(&self, content: &str) -> anyhow::Result<Value> {
         // Basic DSL parser implementation
         let mut result = json!({});
@@ -162,15 +160,13 @@ impl KotobaValidator {
         Ok(result)
     }
 
-    #[cfg(feature = "dsl-parser")]
-    fn validate_json_value(&self, json_value: Value) -> anyhow::Result<ValidationResult> {
+    fn validate_json_value(&self, json_value: Value) -> ValidationResult {
         // Validate against the stored DSL schema using validation logic
         // For now, implement basic structural validation
         self.validate_dsl_structure(&json_value)
     }
 
-    #[cfg(feature = "dsl-parser")]
-    fn validate_dsl_structure(&self, json_value: &Value) -> anyhow::Result<ValidationResult> {
+    fn validate_dsl_structure(&self, json_value: &Value) -> ValidationResult {
         let mut errors = Vec::new();
 
         // Basic validation: check if it has template structure
@@ -187,17 +183,12 @@ impl KotobaValidator {
             }
         }
 
-        Ok(ValidationResult {
+        ValidationResult {
             is_valid: errors.is_empty(),
             errors,
-        })
+        }
     }
 
-    /// Auto-detect format and validate
-    pub fn validate_auto(&self, content: &str) -> ValidationResult {
-        // All .kotoba files are treated as DSL (Jsonnet is a DSL)
-        self.validate_kotoba(content)
-    }
 
     /// Validate content against the DSL schema
     fn validate_content(&self, content: &str) -> ValidationResult {
@@ -346,7 +337,7 @@ mod tests {
         let validator = KotobaValidator::new().unwrap();
 
         let invalid_kotoba = r#"{
-            "template": "not an object"
+            "template": 123
         }"#;
 
         let result = validator.validate_kotoba(invalid_kotoba);
