@@ -6,6 +6,8 @@ use crate::middleware::{MiddlewareChain, CorsMiddleware, LoggerMiddleware};
 use crate::router::{Router, RouteType};
 use crate::ssr::SSREngine;
 use crate::static_files::StaticFileHandler;
+use crate::kotoba_renderer::KotobaRenderer;
+use std::sync::Mutex;
 // use crate::transpiler::KotobaTranspiler; // Removed - now delegates to Kotoba CLI
 use crate::Result;
 use hyper::service::{make_service_fn, service_fn};
@@ -20,13 +22,14 @@ pub struct DenshaServer {
     config: Config,
     /// Router for handling routes
     router: Router,
-    /// SSR engine
+    /// SSR engine for Handlebars templates
     ssr_engine: SSREngine,
+    /// Kotoba template renderer (thread-safe)
+    kotoba_renderer: Mutex<KotobaRenderer>,
     /// Static file handler
     static_handler: StaticFileHandler,
     /// Middleware chain
     middleware_chain: MiddlewareChain,
-    // Note: Template processing now delegated to Kotoba CLI
 }
 
 impl DenshaServer {
@@ -34,9 +37,10 @@ impl DenshaServer {
     pub async fn new(config: Config) -> Result<Self> {
         let mut router = Router::new();
         let mut ssr_engine = SSREngine::new();
+        let kotoba_renderer = Mutex::new(KotobaRenderer::new());
 
         // Load routes from filesystem
-        let _ = router.load_pages(&std::path::PathBuf::from("pages")); // Ignore error if pages dir doesn't exist
+        let _ = router.load_pages(&std::path::PathBuf::from("app")); // Ignore error if app dir doesn't exist
         let _ = router.load_api_routes(&std::path::PathBuf::from("api")); // Ignore error if api dir doesn't exist
 
         // Load templates (ignore error if templates dir doesn't exist)
@@ -53,6 +57,7 @@ impl DenshaServer {
             config,
             router,
             ssr_engine,
+            kotoba_renderer,
             static_handler,
             middleware_chain,
         })
@@ -65,6 +70,7 @@ impl DenshaServer {
             config,
             router: Router::new(),
             ssr_engine: SSREngine::new(),
+            kotoba_renderer: Mutex::new(KotobaRenderer::new()),
             static_handler: StaticFileHandler::new(std::path::PathBuf::from("public")),
             middleware_chain: MiddlewareChain::new(),
         })
@@ -180,71 +186,44 @@ impl DenshaServer {
             .unwrap()
     }
 
-    /// Handle page requests (SSR)
+    /// Handle page requests (Kotoba rendering)
     async fn handle_page_request(&self, route: &crate::router::Route, params: &std::collections::HashMap<String, String>) -> Result<Response<Body>> {
-        // Simple test: always return a working HTML page
-        println!("🌟 Debug: Processing route: {}", route.pattern);
+        println!("🚀 Running file: {}", route.file_path.display());
 
-        let test_html = format!(r#"<!DOCTYPE html>
+        // Try to render the Kotoba template
+        let html = match self.kotoba_renderer.lock().unwrap().render_page_from_file(&route.file_path, None) {
+            Ok(html) => {
+                println!("✅ Successfully rendered Kotoba template");
+                html
+            }
+            Err(e) => {
+                println!("❌ Failed to render Kotoba template: {}", e);
+                // Fallback to error page
+                format!(r#"<!DOCTYPE html>
 <html>
 <head>
-    <title>Densha Test Page</title>
-    <link href="/globals.css" rel="stylesheet">
+    <title>Template Rendering Error - Densha</title>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="/public/globals.css" rel="stylesheet">
 </head>
 <body class="bg-gray-50">
     <div class="container mx-auto py-8">
-        <div class="max-w-4xl mx-auto bg-white rounded-lg shadow-lg p-8">
-            <h1 class="text-4xl font-bold text-center mb-8 text-blue-600">
-                🚀 Densha Server is Running!
-            </h1>
-            <div class="text-center space-y-4">
-                <p class="text-gray-600 text-lg">
-                    Route: <code class="bg-gray-100 px-2 py-1 rounded">{}</code>
-                </p>
-                <p class="text-gray-600">
-                    File: <code class="bg-gray-100 px-2 py-1 rounded">{}</code>
-                </p>
-                <div class="mt-8 space-x-4">
-                    <a href="/" class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors">
-                        Home
-                    </a>
-                    <a href="/about" class="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition-colors">
-                        About
-                    </a>
-                    <a href="/api/hello" class="bg-purple-600 text-white px-6 py-3 rounded-lg hover:bg-purple-700 transition-colors">
-                        API Test
-                    </a>
-                </div>
+        <div class="max-w-4xl mx-auto bg-white rounded-lg shadow-lg p-8 text-center">
+            <h1 class="text-4xl font-bold text-red-600 mb-4">Template Rendering Error</h1>
+            <p class="text-gray-600 mb-4">Failed to render Kotoba template: {}</p>
+            <p class="text-sm text-gray-500 mt-4">File: {}</p>
+            <div class="mt-6">
+                <a href="/" class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors">
+                    Go Home
+                </a>
             </div>
         </div>
     </div>
-
-    <script>
-        console.log('🎉 Densha server is working!');
-        console.log('Route: {}');
-    </script>
 </body>
-</html>"#, route.pattern, route.file_path.display(), route.pattern);
-
-        let response = Response::builder()
-            .status(StatusCode::OK)
-            .header("content-type", "text/html")
-            .body(Body::from(test_html))
-            .map_err(|e| DenshaError::Runtime(format!("Failed to build response: {}", e)))?;
-
-        return Ok(response);
-
-        // Fallback to regular SSR engine
-        let props = serde_json::json!({
-            "params": params,
-            "route": route.pattern,
-            "title": format!("Page: {}", route.pattern)
-        });
-
-        // Render page
-        let html = self.ssr_engine.render_page("page", &props)?;
+</html>"#, e, route.file_path.display())
+            }
+        };
 
         let response = Response::builder()
             .status(StatusCode::OK)

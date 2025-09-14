@@ -87,7 +87,7 @@ impl Router {
 
                 self.walk_directory(&path, &route_type, &new_prefix, base_dir)?;
             } else if let Some(ext) = path.extension() {
-                if matches!(ext.to_str(), Some("rs") | Some("js") | Some("ts") | Some("tsx")) {
+                if matches!(ext.to_str(), Some("rs") | Some("js") | Some("ts") | Some("tsx") | Some("kotoba")) {
                     self.register_route(&path, &route_type, prefix, base_dir)?;
                 }
             }

@@ -25,6 +25,7 @@ pub mod middleware;
 pub mod static_files;
 pub mod error;
 pub mod ui;
+pub mod kotoba_renderer;
 // pub mod transpiler; // Removed - now delegates to Kotoba CLI
 
 #[cfg(feature = "web-server")]
@@ -38,6 +39,7 @@ pub use ssr::SSREngine;
 pub use middleware::{Middleware, MiddlewareChain};
 pub use static_files::StaticFileHandler;
 pub use ui::*;
+pub use kotoba_renderer::KotobaRenderer;
 // pub use transpiler::KotobaTranspiler; // Removed - now delegates to Kotoba CLI
 
 /// Kotoba Web Server - Following Kotoba's component-based architecture

@@ -108,14 +108,112 @@ impl KotobaValidator {
     fn try_parse_with_jsonnet(&self, content: &str) -> anyhow::Result<Value> {
         // Use kotoba-jsonnet to parse the content
         // This assumes kotoba-jsonnet provides a JsonnetVm or similar API
-        // For now, we'll use a placeholder implementation
 
+        // For now, we'll try to parse it as JSON first, then fall back to basic Jsonnet-like parsing
         // TODO: Replace with actual kotoba-jsonnet API when available
-        // let vm = kotoba_jsonnet::JsonnetVm::new();
-        // vm.evaluate(content)
 
-        // For now, fall back to basic parsing
-        Err(anyhow::anyhow!("Jsonnet parsing not yet implemented"))
+        // First try to parse as JSON (in case it's already valid JSON)
+        if let Ok(value) = serde_json::from_str(content) {
+            return Ok(value);
+        }
+
+        // If JSON parsing fails, try to convert Jsonnet-like syntax to JSON
+        // Jsonnet allows trailing commas and uses colons instead of commas in some places
+        let json_like = self.convert_jsonnet_to_json(content)?;
+        serde_json::from_str(&json_like).map_err(anyhow::Error::from)
+    }
+
+    fn convert_jsonnet_to_json(&self, content: &str) -> anyhow::Result<String> {
+        // Basic conversion from Jsonnet-like syntax to JSON
+        // This is a simple implementation - a full Jsonnet parser would be more robust
+
+        let mut result = String::new();
+        let chars: Vec<char> = content.chars().collect();
+        let mut i = 0;
+
+        while i < chars.len() {
+            match chars[i] {
+                // Convert colons to commas in object contexts
+                ':' => {
+                    // Look ahead to see if this is followed by {, [, or "
+                    let mut j = i + 1;
+                    while j < chars.len() && chars[j].is_whitespace() {
+                        j += 1;
+                    }
+                    if j < chars.len() && (chars[j] == '{' || chars[j] == '[' || chars[j] == '"') {
+                        result.push(':');
+                    } else {
+                        result.push(',');
+                    }
+                    i += 1;
+                }
+                // Remove trailing commas before } or ]
+                ',' => {
+                    let mut j = i + 1;
+                    while j < chars.len() && chars[j].is_whitespace() {
+                        j += 1;
+                    }
+                    if j < chars.len() && (chars[j] == '}' || chars[j] == ']') {
+                        // Skip the comma
+                        i += 1;
+                        continue;
+                    } else {
+                        result.push(',');
+                        i += 1;
+                    }
+                }
+                // Handle comments (// style)
+                '/' => {
+                    if i + 1 < chars.len() && chars[i + 1] == '/' {
+                        // Skip to end of line
+                        while i < chars.len() && chars[i] != '\n' {
+                            i += 1;
+                        }
+                        if i < chars.len() {
+                            result.push(chars[i]);
+                            i += 1;
+                        }
+                    } else {
+                        result.push(chars[i]);
+                        i += 1;
+                    }
+                }
+                // Handle multiline strings (||| syntax)
+                '|' => {
+                    if i + 2 < chars.len() && chars[i + 1] == '|' && chars[i + 2] == '|' {
+                        // Find the closing |||
+                        result.push('"');
+                        i += 3; // Skip |||
+
+                        while i + 2 < chars.len() {
+                            if chars[i] == '|' && chars[i + 1] == '|' && chars[i + 2] == '|' {
+                                result.push('"');
+                                i += 3;
+                                break;
+                            } else {
+                                // Escape quotes and backslashes
+                                if chars[i] == '"' {
+                                    result.push('\\');
+                                } else if chars[i] == '\\' {
+                                    result.push('\\');
+                                }
+                                result.push(chars[i]);
+                                i += 1;
+                            }
+                        }
+                    } else {
+                        result.push(chars[i]);
+                        i += 1;
+                    }
+                }
+                _ => {
+                    result.push(chars[i]);
+                    i += 1;
+                }
+            }
+        }
+
+        Ok(result)
     }
 
     fn parse_basic_dsl(&self, content: &str) -> anyhow::Result<Value> {

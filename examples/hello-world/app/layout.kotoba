@@ -1,92 +1,85 @@
-// Hello World App Layout - Kotoba Template (Jsonnet format)
-// This is the root layout for the hello world example
-
 {
-  // Metadata configuration
-  metadata: {
-    title: "Hello World - Densha",
-    description: "A simple hello world example using Densha web framework",
-    styles: ["/globals.css"]
+  "_comment": "Hello World App Layout - Kotoba Template. This is the root layout for the hello world example",
+  "metadata": {
+    "title": "Hello World - Densha",
+    "description": "A simple hello world example using Densha web framework"
   },
 
-  // Main template structure
-  template: {
-    type: "html",
-    lang: "en",
-    children: [
+  "template": {
+    "type": "html",
+    "lang": "en",
+    "children": [
       {
-        type: "head",
-        children: [
+        "type": "head",
+        "children": [
           {
-            type: "meta",
-            charset: "UTF-8"
+            "type": "meta",
+            "charset": "UTF-8"
           },
           {
-            type: "meta",
-            name: "viewport",
-            content: "width=device-width, initial-scale=1.0"
+            "type": "meta",
+            "name": "viewport",
+            "content": "width=device-width, initial-scale=1.0"
           },
           {
-            type: "title",
-            children: ["{{title}}"]
+            "type": "title",
+            "children": ["{{{title}}}"]
           },
           {
-            type: "meta",
-            name: "description",
-            content: "{{description}}"
+            "type": "meta",
+            "name": "description",
+            "content": "{{{description}}}"
           },
-          // Styles - iterate over styles array
-          // Note: In Jsonnet, we can use array comprehension
-        ] + std.map(function(style) {
-          type: "link",
-          rel: "stylesheet",
-          href: style
-        }, self.metadata.styles)
+          {
+            "type": "link",
+            "rel": "stylesheet",
+            "href": "/globals.css"
+          }
+        ]
       },
 
       {
-        type: "body",
-        className: "min-h-screen bg-gray-50 font-sans",
-        children: [
-          // Header
+        "type": "body",
+        "className": "min-h-screen bg-gray-50 font-sans",
+        "children": [
           {
-            type: "header",
-            className: "bg-white shadow-sm",
-            children: [
+            "type": "header",
+            "className": "bg-white shadow-sm",
+            "children": [
               {
-                type: "nav",
-                className: "container mx-auto px-4 py-6",
-                children: [
+                "type": "nav",
+                "className": "container mx-auto px-4 py-6",
+                "children": [
                   {
-                    type: "div",
-                    className: "flex items-center justify-between",
-                    children: [
+                    "type": "div",
+                    "className": "flex items-center justify-between",
+                    "children": [
                       {
-                        type: "h1",
-                        className: "text-2xl font-bold text-gray-900",
-                        children: ["🚀 Hello Densha"]
+                        "type": "h1",
+                        "className": "text-2xl font-bold text-gray-900",
+                        "children": ["🚀 Hello Densha"]
                       },
                       {
-                        type: "div",
-                        className: "space-x-4",
-                        children: [
+                        "type": "div",
+                        "className": "space-x-4",
+                        "children": [
                           {
-                            type: "a",
-                            href: "/",
-                            className: "text-blue-600 hover:text-blue-800",
-                            children: ["Home"]
+                            "type": "a",
+                            "href": "/",
+                            "className": "text-blue-600 hover:text-blue-800",
+                            "children": ["Home"]
                           },
                           {
-                            type: "a",
-                            href: "/about",
-                            className: "text-blue-600 hover:text-blue-800",
-                            children: ["About"]
+                            "type": "a",
+                            "href": "/about",
+                            "className": "text-blue-600 hover:text-blue-800",
+                            "children": ["About"]
                           },
                           {
-                            type: "a",
-                            href: "/api/hello",
-                            className: "text-blue-600 hover:text-blue-800",
-                            children: ["API"]
+                            "type": "a",
+                            "href": "/api/hello",
+                            "className": "text-blue-600 hover:text-blue-800",
+                            "children": ["API"]
                           }
                         ]
                       }
@@ -97,42 +90,32 @@
             ]
           },
 
-          // Main Content
           {
-            type: "main",
-            className: "container mx-auto px-4 py-8",
-            children: ["{{{children}}}"]
+            "type": "main",
+            "className": "container mx-auto px-4 py-8",
+            "children": ["{{{children}}}"]
           },
 
-          // Footer
           {
-            type: "footer",
-            className: "bg-gray-800 text-white mt-12",
-            children: [
+            "type": "footer",
+            "className": "bg-gray-800 text-white mt-12",
+            "children": [
               {
-                type: "div",
-                className: "container mx-auto px-4 py-8",
-                children: [
+                "type": "div",
+                "className": "container mx-auto px-4 py-8",
+                "children": [
                   {
-                    type: "div",
-                    className: "text-center",
-                    children: [
+                    "type": "div",
+                    "className": "text-center",
+                    "children": [
                       {
-                        type: "p",
-                        children: [
-                          "Built with ",
-                          {
-                            type: "span",
-                            className: "text-blue-400",
-                            children: ["Densha"]
-                          },
-                          " Web Framework"
-                        ]
+                        "type": "p",
+                        "children": ["Built with ❤️ using Densha Web Framework"]
                       },
                       {
-                        type: "p",
-                        className: "text-gray-400 text-sm mt-2",
-                        children: ["© 2025 Densha Framework"]
+                        "type": "p",
+                        "className": "text-gray-400 text-sm mt-2",
+                        "children": ["© 2025 Densha Framework"]
                       }
                     ]
                   }
@@ -141,12 +124,9 @@
             ]
           },
 
-          // Scripts
           {
-            type: "script",
-            content: |||
-              console.log('🚀 Hello World app loaded with Densha!');
-            |||
+            "type": "script",
+            "content": "console.log('🚀 Hello World app loaded with Densha!');"
           }
         ]
       }
