@@ -409,6 +409,47 @@ impl KotobaTranspiler {
         &self.templates
     }
 
+    /// Process Kotoba DSL templates (KDL-based)
+    pub fn process_kotoba_template(&self, content: &str, data: Option<&serde_json::Value>) -> Result<String> {
+        // For now, delegate to existing KDL processing
+        // TODO: Implement proper Kotoba DSL processing
+        self.process_kdl_template(content, data)
+    }
+
+    /// Process KDL templates
+    pub fn process_kdl_template(&self, content: &str, data: Option<&serde_json::Value>) -> Result<String> {
+        // Simple KDL to HTML conversion
+        // This is a basic implementation - can be enhanced later
+        let html = format!(r#"<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="/public/globals.css" rel="stylesheet">
+    <title>Kotoba Template</title>
+</head>
+<body>
+    <div class="container mx-auto py-8">
+        <div class="max-w-4xl mx-auto bg-white rounded-lg shadow-lg p-8">
+            <h1 class="text-4xl font-bold text-center mb-8 text-blue-600">
+                🚀 Kotoba Template Found!
+            </h1>
+            <div class="text-center space-y-4">
+                <p class="text-gray-600 text-lg">
+                    This is a Kotoba DSL template file.
+                </p>
+                <p class="text-gray-600">
+                    Template content length: <strong>{}</strong> characters
+                </p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>"#, content.len());
+
+        Ok(html)
+    }
+
     /// Process JSONnet DSL templates using external jsonnet command
     pub async fn process_jsonnet_template(&self, content: &str, data: Option<&serde_json::Value>) -> Result<String> {
         use tokio::process::Command;

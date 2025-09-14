@@ -118,11 +118,17 @@ async fn handle_api_request(req: hyper::Request<hyper::Body>) -> Result<hyper::R
 
 /// Handle page requests
 async fn handle_page_request(path: &str) -> Result<hyper::Response<hyper::Body>, std::convert::Infallible> {
-    // Try to find corresponding .jsonnet file first, then .kdl file
+    // Try to find corresponding files in order: .jsonnet, .kotoba, .kdl
     let jsonnet_path = if path == "/" {
         "app/page.jsonnet"
     } else {
         &format!("app{}/page.jsonnet", path)
+    };
+
+    let kotoba_path = if path == "/" {
+        "app/page.kotoba"
+    } else {
+        &format!("app{}/page.kotoba", path)
     };
 
     let kdl_path = if path == "/" {
@@ -136,7 +142,12 @@ async fn handle_page_request(path: &str) -> Result<hyper::Response<hyper::Body>,
         return process_jsonnet_page(jsonnet_path).await;
     }
 
-    // Fall back to KDL if JSONnet not found
+    // Try Kotoba next
+    if std::path::Path::new(kotoba_path).exists() {
+        return process_kotoba_page(kotoba_path).await;
+    }
+
+    // Fall back to KDL if others not found
     if std::path::Path::new(kdl_path).exists() {
         // Return HTML indicating Kotoba component found (legacy KDL support)
         let html = format!(r#"<!DOCTYPE html>
@@ -189,11 +200,32 @@ async fn handle_page_request(path: &str) -> Result<hyper::Response<hyper::Body>,
 
 /// Process JSONnet page template
 async fn process_jsonnet_page(jsonnet_path: &str) -> Result<hyper::Response<hyper::Body>, std::convert::Infallible> {
-    match tokio::fs::read_to_string(jsonnet_path).await {
+    process_template_file(jsonnet_path, "JSONnet").await
+}
+
+/// Process Kotoba page template
+async fn process_kotoba_page(kotoba_path: &str) -> Result<hyper::Response<hyper::Body>, std::convert::Infallible> {
+    process_template_file(kotoba_path, "Kotoba").await
+}
+
+/// Generic template file processor
+async fn process_template_file(template_path: &str, template_type: &str) -> Result<hyper::Response<hyper::Body>, std::convert::Infallible> {
+    match tokio::fs::read_to_string(template_path).await {
         Ok(content) => {
             let transpiler = densha::transpiler::KotobaTranspiler::new();
 
-            match transpiler.process_jsonnet_template(&content, None).await {
+            let html_result: Result<String, Box<dyn std::error::Error + Send + Sync>> = match template_type {
+                "JSONnet" => transpiler.process_jsonnet_template(&content, None).await,
+                "Kotoba" => {
+                    match transpiler.process_kotoba_template(&content, None) {
+                        Ok(result) => Ok(result),
+                        Err(e) => Err(e),
+                    }
+                },
+                _ => Err(Box::new(densha::error::DenshaError::Template("Unknown template type".to_string()))),
+            };
+
+            match html_result {
                 Ok(html_content) => {
                     // Parse the HTML content to separate head and body
                     let (head_content, body_content) = parse_head_body(&html_content);
@@ -231,12 +263,12 @@ async fn process_jsonnet_page(jsonnet_path: &str) -> Result<hyper::Response<hype
     <div class="container mx-auto py-8">
         <div class="max-w-4xl mx-auto bg-white rounded-lg shadow-lg p-8 text-center">
             <h1 class="text-4xl font-bold text-red-600 mb-4">Template Error</h1>
-            <p class="text-gray-600">Failed to process JSONnet template: {}</p>
+            <p class="text-gray-600">Failed to process {} template: {}</p>
             <p class="text-sm text-gray-500 mt-4">File: {}</p>
         </div>
     </div>
 </body>
-</html>"#, e, jsonnet_path);
+</html>"#, template_type, e, template_path);
 
                     Ok(hyper::Response::builder()
                         .status(hyper::StatusCode::INTERNAL_SERVER_ERROR)
