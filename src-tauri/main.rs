@@ -12,8 +12,7 @@ use std::path::{Path, PathBuf};
 mod schema;
 use schema::{KotobaValidator, ValidationResult};
 
-#[cfg(feature = "dsl-parser")]
-use kotoba_jsonnet::JsonnetVm;
+// DSL parser imports would be added here when available
 
 #[derive(Parser)]
 #[command(name = "densha")]

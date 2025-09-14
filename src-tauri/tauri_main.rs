@@ -16,8 +16,7 @@ use tauri::{App, Context};
 mod schema;
 use schema::{KotobaValidator, ValidationResult};
 
-#[cfg(feature = "dsl-parser")]
-use kotoba_jsonnet::JsonnetVm;
+// DSL parser imports would be added here when available
 
 // Commands for IPC communication
 #[tauri::command]
