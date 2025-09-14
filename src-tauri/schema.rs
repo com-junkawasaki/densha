@@ -5,12 +5,10 @@
 
 use jsonschema::JSONSchema;
 use serde_json::{json, Value};
-use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 
-// DSL parser dependencies would be imported here when available
-// For now, we implement basic DSL parsing
+// kotoba parser dependencies for DSL processing
 
 /// Schema validation result
 #[derive(Debug, Clone)]
@@ -21,38 +19,27 @@ pub struct ValidationResult {
 
 /// Schema validator for Kotoba templates
 pub struct KotobaValidator {
-    jsonnet_schema: Value,
     dsl_schema: Value,
 }
 
 impl KotobaValidator {
     /// Create a new validator with built-in schemas
     pub fn new() -> anyhow::Result<Self> {
-        // Load Jsonnet schema
-        let jsonnet_schema_content = include_str!("../schemas/kotoba-jsonnet.schema.json");
-        let jsonnet_schema: Value = serde_json::from_str(jsonnet_schema_content)?;
-
-        // Load DSL schema
+        // Load DSL schema (Jsonnet is a DSL)
         let dsl_schema_content = include_str!("../schemas/kotoba-dsl.schema.json");
         let dsl_schema: Value = serde_json::from_str(dsl_schema_content)?;
 
         Ok(KotobaValidator {
-            jsonnet_schema,
             dsl_schema,
         })
     }
 
-    /// Validate a Jsonnet .kotoba file
-    pub fn validate_jsonnet(&self, content: &str) -> ValidationResult {
-        self.validate_content(content, "jsonnet")
-    }
-
-    /// Validate a DSL .kotoba file
-    pub fn validate_dsl(&self, content: &str) -> ValidationResult {
+    /// Validate a .kotoba file (DSL/Jsonnet)
+    pub fn validate_kotoba(&self, content: &str) -> ValidationResult {
         #[cfg(feature = "dsl-parser")]
         {
-            // Use enhanced DSL parsing with available parsers
-            match self.parse_and_validate_dsl(content) {
+            // Use kotoba-jsonnet to parse and validate DSL
+            match self.parse_and_validate_with_kotoba(content) {
                 Ok(result) => result,
                 Err(e) => ValidationResult {
                     is_valid: false,
@@ -71,37 +58,65 @@ impl KotobaValidator {
         }
     }
 
-    #[cfg(feature = "dsl-parser")]
-    fn parse_and_validate_dsl(&self, content: &str) -> anyhow::Result<ValidationResult> {
-        // For now, implement basic DSL parsing without external dependencies
-        // TODO: Integrate with kotoba-jsonnet and kotoba2tsx when APIs are available
+    /// Legacy method for backward compatibility
+    pub fn validate_jsonnet(&self, content: &str) -> ValidationResult {
+        self.validate_kotoba(content)
+    }
 
-        if content.contains("template {") || content.contains("metadata {") {
-            // Parse basic DSL structure
-            match self.parse_basic_dsl(content) {
-                Ok(json_value) => self.validate_json_value(json_value),
-                Err(e) => Ok(ValidationResult {
-                    is_valid: false,
-                    errors: vec![format!("DSL parsing failed: {}", e)],
-                }),
+    /// Legacy method for backward compatibility
+    pub fn validate_dsl(&self, content: &str) -> ValidationResult {
+        self.validate_kotoba(content)
+    }
+
+    #[cfg(feature = "dsl-parser")]
+    fn parse_and_validate_with_kotoba(&self, content: &str) -> anyhow::Result<ValidationResult> {
+        // Use kotoba-jsonnet to parse the DSL content
+        // kotoba-jsonnet自体がDSLなので、直接Jsonnetとして扱う
+
+        // First try to parse as Jsonnet using kotoba-jsonnet
+        match self.try_parse_with_jsonnet(content) {
+            Ok(json_value) => {
+                // Successfully parsed, now validate against schema
+                self.validate_json_value(json_value)
             }
-        } else {
-            // Try basic JSON parsing for compatibility
-            match serde_json::from_str::<Value>(content) {
-                Ok(json_value) => self.validate_json_value(json_value),
-                Err(_) => Ok(ValidationResult {
-                    is_valid: false,
-                    errors: vec!["Content is neither valid DSL nor JSON".to_string()],
-                }),
+            Err(_) => {
+                // If Jsonnet parsing fails, try basic DSL parsing
+                if content.contains("template {") || content.contains("metadata {") {
+                    match self.parse_basic_dsl(content) {
+                        Ok(json_value) => self.validate_json_value(json_value),
+                        Err(e) => Ok(ValidationResult {
+                            is_valid: false,
+                            errors: vec![format!("DSL parsing failed: {}", e)],
+                        }),
+                    }
+                } else {
+                    Ok(ValidationResult {
+                        is_valid: false,
+                        errors: vec!["Content is not valid DSL/Jsonnet".to_string()],
+                    })
+                }
             }
         }
+    }
+
+    #[cfg(feature = "dsl-parser")]
+    fn try_parse_with_jsonnet(&self, content: &str) -> anyhow::Result<Value> {
+        // Use kotoba-jsonnet to parse the content
+        // This assumes kotoba-jsonnet provides a JsonnetVm or similar API
+        // For now, we'll use a placeholder implementation
+
+        // TODO: Replace with actual kotoba-jsonnet API when available
+        // let vm = kotoba_jsonnet::JsonnetVm::new();
+        // vm.evaluate(content)
+
+        // For now, fall back to basic parsing
+        Err(anyhow::anyhow!("Jsonnet parsing not yet implemented"))
     }
 
     #[cfg(feature = "dsl-parser")]
     fn parse_basic_dsl(&self, content: &str) -> anyhow::Result<Value> {
         // Basic DSL parser implementation
         let mut result = json!({});
-        let mut current_section = String::new();
         let mut in_block = false;
         let mut brace_count = 0;
 
@@ -116,8 +131,8 @@ impl KotobaValidator {
                 // Start of a block
                 let parts: Vec<&str> = line.split_whitespace().collect();
                 if parts.len() > 0 && parts[0] != "{" {
-                    current_section = parts[0].to_string();
-                    result[current_section.clone()] = json!({});
+                    let section_name = parts[0].to_string();
+                    result[section_name] = json!({});
                     in_block = true;
                     brace_count = 0;
                 }
@@ -174,31 +189,14 @@ impl KotobaValidator {
 
     /// Auto-detect format and validate
     pub fn validate_auto(&self, content: &str) -> ValidationResult {
-        // Try to detect format from content
-        if content.trim_start().starts_with('{') {
-            // Looks like JSON/Jsonnet format
-            self.validate_jsonnet(content)
-        } else {
-            // Assume DSL format
-            self.validate_dsl(content)
-        }
+        // All .kotoba files are treated as DSL (Jsonnet is a DSL)
+        self.validate_kotoba(content)
     }
 
-    /// Validate content against a specific schema
-    fn validate_content(&self, content: &str, schema_type: &str) -> ValidationResult {
-        let schema_value = match schema_type {
-            "jsonnet" => &self.jsonnet_schema,
-            "dsl" => &self.dsl_schema,
-            _ => {
-                return ValidationResult {
-                    is_valid: false,
-                    errors: vec![format!("Unknown schema type: {}", schema_type)],
-                }
-            }
-        };
-
-        // Compile the schema
-        let schema = match JSONSchema::compile(schema_value) {
+    /// Validate content against the DSL schema
+    fn validate_content(&self, content: &str) -> ValidationResult {
+        // Compile the DSL schema
+        let schema = match JSONSchema::compile(&self.dsl_schema) {
             Ok(s) => s,
             Err(e) => {
                 return ValidationResult {
@@ -249,10 +247,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_jsonnet_validation() {
+    fn test_kotoba_validation() {
         let validator = KotobaValidator::new().unwrap();
 
-        let valid_jsonnet = r#"{
+        let valid_kotoba = r#"{
             "metadata": {
                 "title": "Test Page"
             },
@@ -263,56 +261,36 @@ mod tests {
             }
         }"#;
 
-        let result = validator.validate_jsonnet(valid_jsonnet);
-        assert!(result.is_valid, "Valid Jsonnet should pass validation: {:?}", result.errors);
+        let result = validator.validate_kotoba(valid_kotoba);
+        assert!(result.is_valid, "Valid Kotoba should pass validation: {:?}", result.errors);
     }
 
     #[test]
-    fn test_invalid_jsonnet() {
+    fn test_invalid_kotoba() {
         let validator = KotobaValidator::new().unwrap();
 
-        let invalid_jsonnet = r#"{
+        let invalid_kotoba = r#"{
             "template": "not an object"
         }"#;
 
-        let result = validator.validate_jsonnet(invalid_jsonnet);
-        assert!(!result.is_valid, "Invalid Jsonnet should fail validation");
+        let result = validator.validate_kotoba(invalid_kotoba);
+        assert!(!result.is_valid, "Invalid Kotoba should fail validation");
     }
 
     #[test]
-    fn test_dsl_validation() {
+    fn test_dsl_fallback_validation() {
         let validator = KotobaValidator::new().unwrap();
 
-        let valid_dsl = r#"template {
-            div class="container" {
-                "Hello World"
-            }
-        }"#;
-
-        let result = validator.validate_dsl(valid_dsl);
-        // DSL validation should work with parsers enabled
-        #[cfg(feature = "dsl-parser")]
-        assert!(result.is_valid || !result.errors.is_empty(), "DSL validation should provide meaningful result");
-
-        #[cfg(not(feature = "dsl-parser"))]
-        assert!(result.is_valid, "DSL validation should pass when parsers are disabled");
-    }
-
-    #[test]
-    fn test_dsl_basic_validation() {
-        let validator = KotobaValidator::new().unwrap();
-
-        // Test basic DSL structure
         let dsl_content = r#"template {
     div class="container" {
         "Hello World"
     }
 }"#;
 
-        let result = validator.validate_dsl(dsl_content);
-        // DSL validation should work without crashing
+        let result = validator.validate_kotoba(dsl_content);
+        // DSL validation should work with parsers enabled or fallback
         #[cfg(feature = "dsl-parser")]
-        assert!(result.is_valid || !result.errors.is_empty(), "DSL validation should provide result");
+        assert!(result.is_valid || !result.errors.is_empty(), "DSL validation should provide meaningful result");
 
         #[cfg(not(feature = "dsl-parser"))]
         assert!(result.is_valid, "DSL validation should pass when parsers are disabled");

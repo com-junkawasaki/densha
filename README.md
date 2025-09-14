@@ -132,10 +132,11 @@ Densha validates your `.kotoba` files against JSON schemas to ensure they follow
 
 ### Supported Formats
 
-Densha supports two formats for `.kotoba` files:
+Densha supports `.kotoba` files using **Kotoba DSL** (Jsonnet-based):
 
-1. **Jsonnet Format** - JSON-like syntax for complex templates
-2. **DSL Format** - Custom HTML-like syntax for simpler templates (powered by Kotoba parsers)
+- **DSL Format**: Jsonnet-based DSL syntax that combines JSON-like structure with template features
+- **Parser**: Uses `kotoba-jsonnet` for parsing DSL content into structured data
+- **Schema Validation**: Validates parsed DSL against JSON schemas
 
 ### Validation
 

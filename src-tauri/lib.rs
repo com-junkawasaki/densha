@@ -114,7 +114,7 @@ template {
         }
     }
 }"#;
-            tokio::fs::write(layout_path, layout_content).await?;
+            std::fs::write(layout_path, layout_content)?;
         }
 
         Ok(())
@@ -369,3 +369,305 @@ pub async fn init_with_config(config: Config) -> Result<Server> {
 
 // Note: Transpiler functionality is now delegated to Kotoba CLI
 // Use kotoba run <file> for template processing
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::TempDir;
+    use std::fs;
+
+    #[cfg(feature = "web-server")]
+    #[tokio::test]
+    async fn test_kotoba_web_server_new() {
+        let config = Config::default();
+        let result = KotobaWebServer::new(config).await;
+        assert!(result.is_ok());
+    }
+
+    #[cfg(feature = "web-server")]
+    #[tokio::test]
+    async fn test_ensure_project_structure() {
+        let temp_dir = TempDir::new().unwrap();
+        let original_dir = std::env::current_dir().unwrap();
+        std::env::set_current_dir(&temp_dir).unwrap();
+
+        let result = KotobaWebServer::ensure_project_structure().await;
+        assert!(result.is_ok());
+
+        // Check that directories were created
+        assert!(std::path::Path::new("app").exists());
+        assert!(std::path::Path::new("api").exists());
+        assert!(std::path::Path::new("public").exists());
+
+        // Check that default files were created
+        assert!(std::path::Path::new("app/page.kotoba").exists());
+        assert!(std::path::Path::new("app/layout.kotoba").exists());
+
+        std::env::set_current_dir(original_dir).unwrap();
+    }
+
+    #[cfg(feature = "web-server")]
+    #[tokio::test]
+    async fn test_load_components() {
+        let temp_dir = TempDir::new().unwrap();
+        let original_dir = std::env::current_dir().unwrap();
+        std::env::set_current_dir(&temp_dir).unwrap();
+
+        // Create test directories and files
+        fs::create_dir_all("app").unwrap();
+        fs::create_dir_all("api").unwrap();
+        fs::create_dir_all("public").unwrap();
+        fs::write("app/test.kotoba", "// Test component").unwrap();
+        fs::write("api/test.rs", "// Test API").unwrap();
+
+        let config = Config::default();
+        let server = KotobaWebServer { config };
+
+        let result = server.load_components().await;
+        assert!(result.is_ok());
+
+        std::env::set_current_dir(original_dir).unwrap();
+    }
+
+    #[cfg(feature = "web-server")]
+    #[tokio::test]
+    async fn test_load_page_components() {
+        let temp_dir = TempDir::new().unwrap();
+        let original_dir = std::env::current_dir().unwrap();
+        std::env::set_current_dir(&temp_dir).unwrap();
+
+        // Create test app directory and files
+        fs::create_dir_all("app").unwrap();
+        fs::write("app/page.kotoba", "// Main page").unwrap();
+        fs::write("app/about.kotoba", "// About page").unwrap();
+        fs::write("app/test.txt", "Not a kotoba file").unwrap();
+
+        let config = Config::default();
+        let server = KotobaWebServer { config };
+
+        let result = server.load_page_components().await;
+        assert!(result.is_ok());
+
+        std::env::set_current_dir(original_dir).unwrap();
+    }
+
+    #[cfg(feature = "web-server")]
+    #[tokio::test]
+    async fn test_load_api_components() {
+        let temp_dir = TempDir::new().unwrap();
+        let original_dir = std::env::current_dir().unwrap();
+        std::env::set_current_dir(&temp_dir).unwrap();
+
+        // Create test api directory and files
+        fs::create_dir_all("api").unwrap();
+        fs::write("api/users.rs", "// Users API").unwrap();
+        fs::write("api/posts.rs", "// Posts API").unwrap();
+        fs::write("api/config.json", "Not a Rust file").unwrap();
+
+        let config = Config::default();
+        let server = KotobaWebServer { config };
+
+        let result = server.load_api_components().await;
+        assert!(result.is_ok());
+
+        std::env::set_current_dir(original_dir).unwrap();
+    }
+
+    #[cfg(feature = "web-server")]
+    #[tokio::test]
+    async fn test_handle_static_file_exists() {
+        let temp_dir = TempDir::new().unwrap();
+        let original_dir = std::env::current_dir().unwrap();
+        std::env::set_current_dir(&temp_dir).unwrap();
+
+        // Create test public directory and file
+        fs::create_dir_all("public").unwrap();
+        fs::write("public/test.css", "body { color: red; }").unwrap();
+
+        let result = KotobaWebServer::handle_static_file("/public/test.css").await;
+        assert!(result.is_ok());
+
+        let response = result.unwrap();
+        assert_eq!(response.status(), hyper::StatusCode::OK);
+        assert_eq!(response.headers().get("content-type").unwrap(), "text/css");
+
+        std::env::set_current_dir(original_dir).unwrap();
+    }
+
+    #[cfg(feature = "web-server")]
+    #[tokio::test]
+    async fn test_handle_static_file_not_found() {
+        let temp_dir = TempDir::new().unwrap();
+        let original_dir = std::env::current_dir().unwrap();
+        std::env::set_current_dir(&temp_dir).unwrap();
+
+        fs::create_dir_all("public").unwrap();
+
+        let result = KotobaWebServer::handle_static_file("/public/nonexistent.css").await;
+        assert!(result.is_ok());
+
+        let response = result.unwrap();
+        assert_eq!(response.status(), hyper::StatusCode::NOT_FOUND);
+
+        std::env::set_current_dir(original_dir).unwrap();
+    }
+
+    #[cfg(feature = "web-server")]
+    #[tokio::test]
+    async fn test_handle_api_request() {
+        let req = hyper::Request::builder()
+            .method(hyper::Method::GET)
+            .uri("/api/users")
+            .body(hyper::Body::empty())
+            .unwrap();
+
+        let result = KotobaWebServer::handle_api_request(req).await;
+        assert!(result.is_ok());
+
+        let response = result.unwrap();
+        assert_eq!(response.status(), hyper::StatusCode::OK);
+        assert_eq!(response.headers().get("content-type").unwrap(), "application/json");
+    }
+
+    #[cfg(feature = "web-server")]
+    #[tokio::test]
+    async fn test_handle_page_request_exists() {
+        let temp_dir = TempDir::new().unwrap();
+        let original_dir = std::env::current_dir().unwrap();
+        std::env::set_current_dir(&temp_dir).unwrap();
+
+        // Create test app directory and page
+        fs::create_dir_all("app").unwrap();
+        fs::write("app/page.kotoba", "// Home page").unwrap();
+
+        // Change to the temp directory for the static check
+        let result = KotobaWebServer::handle_page_request("/").await;
+        assert!(result.is_ok());
+
+        let response = result.unwrap();
+        // The page exists, so it should return OK
+        assert_eq!(response.status(), hyper::StatusCode::OK);
+        assert_eq!(response.headers().get("content-type").unwrap(), "text/html");
+
+        std::env::set_current_dir(original_dir).unwrap();
+    }
+
+    #[cfg(feature = "web-server")]
+    #[tokio::test]
+    async fn test_handle_page_request_not_found() {
+        let temp_dir = TempDir::new().unwrap();
+        let original_dir = std::env::current_dir().unwrap();
+        std::env::set_current_dir(&temp_dir).unwrap();
+
+        fs::create_dir_all("app").unwrap();
+
+        let result = KotobaWebServer::handle_page_request("/nonexistent").await;
+        assert!(result.is_ok());
+
+        let response = result.unwrap();
+        assert_eq!(response.status(), hyper::StatusCode::NOT_FOUND);
+
+        std::env::set_current_dir(original_dir).unwrap();
+    }
+
+    #[cfg(feature = "web-server")]
+    #[test]
+    fn test_not_found_response() {
+        let result = KotobaWebServer::not_found_response();
+        assert!(result.is_ok());
+
+        let response = result.unwrap();
+        assert_eq!(response.status(), hyper::StatusCode::NOT_FOUND);
+        assert_eq!(response.headers().get("content-type").unwrap(), "text/html");
+    }
+
+    #[cfg(feature = "web-server")]
+    #[test]
+    fn test_kotoba_web_server_config_access() {
+        let config = Config::default();
+        let server = KotobaWebServer { config: config.clone() };
+
+        assert_eq!(server.config.server.host, config.server.host);
+        assert_eq!(server.config.server.port, config.server.port);
+    }
+
+    #[cfg(feature = "web-server")]
+    #[test]
+    fn test_result_type_alias() {
+        // Test that Result type alias works
+        let result: Result<i32> = Ok(42);
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap(), 42);
+    }
+
+    #[cfg(feature = "web-server")]
+    #[tokio::test]
+    async fn test_init_function() {
+        let result = init().await;
+        assert!(result.is_ok());
+    }
+
+    #[cfg(feature = "web-server")]
+    #[tokio::test]
+    async fn test_init_with_config_function() {
+        let config = Config::default();
+        let result = init_with_config(config).await;
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn test_module_re_exports() {
+        // Test that all expected modules are available
+        let _config: Config = Config::default();
+        let _router: Router = Router::new();
+        let _ssr: SSREngine = SSREngine::new();
+        let _middleware: MiddlewareChain = MiddlewareChain::new();
+        let _static_handler: StaticFileHandler = StaticFileHandler::new(std::path::PathBuf::from("public"));
+    }
+
+    #[cfg(feature = "web-server")]
+    #[tokio::test]
+    async fn test_project_structure_creation_idempotent() {
+        let temp_dir = TempDir::new().unwrap();
+        let original_dir = std::env::current_dir().unwrap();
+        std::env::set_current_dir(&temp_dir).unwrap();
+
+        // First call should create directories
+        let result1 = KotobaWebServer::ensure_project_structure().await;
+        assert!(result1.is_ok());
+
+        // Second call should be idempotent
+        let result2 = KotobaWebServer::ensure_project_structure().await;
+        assert!(result2.is_ok());
+
+        // Files should still exist
+        assert!(std::path::Path::new("app/page.kotoba").exists());
+        assert!(std::path::Path::new("app/layout.kotoba").exists());
+
+        std::env::set_current_dir(original_dir).unwrap();
+    }
+
+    #[cfg(feature = "web-server")]
+    #[tokio::test]
+    async fn test_handle_request_routing() {
+        // Test request routing logic
+        let test_cases = vec![
+            ("/static/app.css", "static file"),
+            ("/public/globals.css", "public file"),
+            ("/api/users", "api request"),
+            ("/", "home page"),
+            ("/about", "about page"),
+        ];
+
+        for (path, description) in test_cases {
+            let req = hyper::Request::builder()
+                .method(hyper::Method::GET)
+                .uri(path)
+                .body(hyper::Body::empty())
+                .unwrap();
+
+            let result = KotobaWebServer::handle_request(req).await;
+            assert!(result.is_ok(), "Failed to handle {}: {}", description, path);
+        }
+    }
+}
