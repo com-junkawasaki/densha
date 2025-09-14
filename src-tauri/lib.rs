@@ -5,6 +5,19 @@
 
 use std::convert::Infallible;
 
+// Kotoba framework integration
+// Note: Uncomment and adjust imports as needed when implementing Kotoba features
+// #[cfg(feature = "kotoba-integration")]
+// use kotoba_core::prelude::*;
+// #[cfg(feature = "kotoba-integration")]
+// use kotoba_graph::prelude::*;
+// #[cfg(feature = "kotoba-integration")]
+// use kotoba_storage::prelude::*;
+// #[cfg(feature = "kotoba-integration")]
+// use kotoba_execution::prelude::*;
+// #[cfg(feature = "kotoba-integration")]
+// use kotoba_rewrite::prelude::*;
+
 pub mod config;
 pub mod router;
 pub mod ssr;

@@ -1,271 +1,273 @@
-// Kotoba UI Core Rules
+// Kotoba UI Core Rules (Jsonnet format)
 // This defines the core UI components and styling system for Densha
 
-// Base styling system (inspired by Tailwind CSS)
-styling_system {
+{
+  // Base styling system (inspired by Tailwind CSS)
+  styling_system: {
     // Color palette
-    colors {
-        primary {
-            50 "#eff6ff"
-            100 "#dbeafe"
-            200 "#bfdbfe"
-            300 "#93c5fd"
-            400 "#60a5fa"
-            500 "#3b82f6"
-            600 "#2563eb"
-            700 "#1d4ed8"
-            800 "#1e40af"
-            900 "#1e3a8a"
-        }
-        secondary {
-            50 "#f8fafc"
-            100 "#f1f5f9"
-            200 "#e2e8f0"
-            300 "#cbd5e1"
-            400 "#94a3b8"
-            500 "#64748b"
-            600 "#475569"
-            700 "#334155"
-            800 "#1e293b"
-            900 "#0f172a"
-        }
-        accent {
-            50 "#fef2f2"
-            100 "#fee2e2"
-            200 "#fecaca"
-            300 "#fca5a5"
-            400 "#f87171"
-            500 "#ef4444"
-            600 "#dc2626"
-            700 "#b91c1c"
-            800 "#991b1b"
-            900 "#7f1d1d"
-        }
-        gray {
-            50 "#f9fafb"
-            100 "#f3f4f6"
-            200 "#e5e7eb"
-            300 "#d1d5db"
-            400 "#9ca3af"
-            500 "#6b7280"
-            600 "#4b5563"
-            700 "#374151"
-            800 "#1f2937"
-            900 "#111827"
-        }
-    }
+    colors: {
+      primary: {
+        "50": "#eff6ff",
+        "100": "#dbeafe",
+        "200": "#bfdbfe",
+        "300": "#93c5fd",
+        "400": "#60a5fa",
+        "500": "#3b82f6",
+        "600": "#2563eb",
+        "700": "#1d4ed8",
+        "800": "#1e40af",
+        "900": "#1e3a8a"
+      },
+      secondary: {
+        "50": "#f8fafc",
+        "100": "#f1f5f9",
+        "200": "#e2e8f0",
+        "300": "#cbd5e1",
+        "400": "#94a3b8",
+        "500": "#64748b",
+        "600": "#475569",
+        "700": "#334155",
+        "800": "#1e293b",
+        "900": "#0f172a"
+      },
+      accent: {
+        "50": "#fef2f2",
+        "100": "#fee2e2",
+        "200": "#fecaca",
+        "300": "#fca5a5",
+        "400": "#f87171",
+        "500": "#ef4444",
+        "600": "#dc2626",
+        "700": "#b91c1c",
+        "800": "#991b1b",
+        "900": "#7f1d1d"
+      },
+      gray: {
+        "50": "#f9fafb",
+        "100": "#f3f4f6",
+        "200": "#e5e7eb",
+        "300": "#d1d5db",
+        "400": "#9ca3af",
+        "500": "#6b7280",
+        "600": "#4b5563",
+        "700": "#374151",
+        "800": "#1f2937",
+        "900": "#111827"
+      }
+    },
 
     // Spacing scale
-    spacing {
-        px "1px"
-        0 "0"
-        0.5 "0.125rem"
-        1 "0.25rem"
-        1.5 "0.375rem"
-        2 "0.5rem"
-        2.5 "0.625rem"
-        3 "0.75rem"
-        3.5 "0.875rem"
-        4 "1rem"
-        5 "1.25rem"
-        6 "1.5rem"
-        8 "2rem"
-        10 "2.5rem"
-        12 "3rem"
-        16 "4rem"
-        20 "5rem"
-        24 "6rem"
-        32 "8rem"
-        40 "10rem"
-        48 "12rem"
-        56 "14rem"
-        64 "16rem"
-    }
+    spacing: {
+      px: "1px",
+      "0": "0",
+      "0.5": "0.125rem",
+      "1": "0.25rem",
+      "1.5": "0.375rem",
+      "2": "0.5rem",
+      "2.5": "0.625rem",
+      "3": "0.75rem",
+      "3.5": "0.875rem",
+      "4": "1rem",
+      "5": "1.25rem",
+      "6": "1.5rem",
+      "8": "2rem",
+      "10": "2.5rem",
+      "12": "3rem",
+      "16": "4rem",
+      "20": "5rem",
+      "24": "6rem",
+      "32": "8rem",
+      "40": "10rem",
+      "48": "12rem",
+      "56": "14rem",
+      "64": "16rem"
+    },
 
     // Font sizes
-    font_size {
-        xs "0.75rem"
-        sm "0.875rem"
-        base "1rem"
-        lg "1.125rem"
-        xl "1.25rem"
-        "2xl" "1.5rem"
-        "3xl" "1.875rem"
-        "4xl" "2.25rem"
-        "5xl" "3rem"
-        "6xl" "3.75rem"
-        "7xl" "4.5rem"
-        "8xl" "6rem"
-        "9xl" "8rem"
-    }
+    font_size: {
+      xs: "0.75rem",
+      sm: "0.875rem",
+      base: "1rem",
+      lg: "1.125rem",
+      xl: "1.25rem",
+      "2xl": "1.5rem",
+      "3xl": "1.875rem",
+      "4xl": "2.25rem",
+      "5xl": "3rem",
+      "6xl": "3.75rem",
+      "7xl": "4.5rem",
+      "8xl": "6rem",
+      "9xl": "8rem"
+    },
 
     // Border radius
-    border_radius {
-        none "0"
-        sm "0.125rem"
-        base "0.25rem"
-        md "0.375rem"
-        lg "0.5rem"
-        xl "0.75rem"
-        "2xl" "1rem"
-        "3xl" "1.5rem"
-        full "9999px"
+    border_radius: {
+      none: "0",
+      sm: "0.125rem",
+      base: "0.25rem",
+      md: "0.375rem",
+      lg: "0.5rem",
+      xl: "0.75rem",
+      "2xl": "1rem",
+      "3xl": "1.5rem",
+      full: "9999px"
     }
-}
+  }
 
-// Core UI components
-components {
+  // Core UI components
+  components: {
     // Button component
-    button {
-        base_styles "inline-flex items-center justify-center px-4 py-2 text-sm font-medium rounded-md shadow-sm transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
-        variants {
-            primary {
-                styles "bg-primary-600 text-white hover:bg-primary-700 focus:ring-primary-500"
-            }
-            secondary {
-                styles "bg-secondary-600 text-white hover:bg-secondary-700 focus:ring-secondary-500"
-            }
-            outline {
-                styles "bg-transparent border border-gray-300 text-gray-700 hover:bg-gray-50 focus:ring-primary-500"
-            }
-            ghost {
-                styles "bg-transparent text-gray-600 hover:bg-gray-50 hover:text-gray-900 focus:ring-gray-500"
-            }
+    button: {
+      base_styles: "inline-flex items-center justify-center px-4 py-2 text-sm font-medium rounded-md shadow-sm transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed",
+      variants: {
+        primary: {
+          styles: "bg-primary-600 text-white hover:bg-primary-700 focus:ring-primary-500"
+        },
+        secondary: {
+          styles: "bg-secondary-600 text-white hover:bg-secondary-700 focus:ring-secondary-500"
+        },
+        outline: {
+          styles: "bg-transparent border border-gray-300 text-gray-700 hover:bg-gray-50 focus:ring-primary-500"
+        },
+        ghost: {
+          styles: "bg-transparent text-gray-600 hover:bg-gray-50 hover:text-gray-900 focus:ring-gray-500"
         }
-        sizes {
-            sm "px-3 py-1.5 text-xs"
-            md "px-4 py-2 text-sm"
-            lg "px-6 py-3 text-base"
-            xl "px-8 py-4 text-lg"
-        }
-    }
+      },
+      sizes: {
+        sm: "px-3 py-1.5 text-xs",
+        md: "px-4 py-2 text-sm",
+        lg: "px-6 py-3 text-base",
+        xl: "px-8 py-4 text-lg"
+      }
+    },
 
     // Input component
-    input {
-        base_styles "block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
-        types {
-            text base_styles
-            email base_styles
-            password base_styles
-            number base_styles
-        }
-    }
+    input: {
+      base_styles: "block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm",
+      types: {
+        text: $.components.input.base_styles,
+        email: $.components.input.base_styles,
+        password: $.components.input.base_styles,
+        number: $.components.input.base_styles
+      }
+    },
 
     // Card component
-    card {
-        base_styles "bg-white rounded-lg shadow-sm border border-gray-200 p-6"
-        variants {
-            elevated "shadow-lg"
-            outlined "border-2"
-            ghost "shadow-none border-none"
-        }
-    }
+    card: {
+      base_styles: "bg-white rounded-lg shadow-sm border border-gray-200 p-6",
+      variants: {
+        elevated: "shadow-lg",
+        outlined: "border-2",
+        ghost: "shadow-none border-none"
+      }
+    },
 
     // Container component
-    container {
-        base_styles "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
-        sizes {
-            sm "max-w-3xl"
-            md "max-w-5xl"
-            lg "max-w-7xl"
-            xl "max-w-screen-xl"
-            full "max-w-full"
-        }
-    }
+    container: {
+      base_styles: "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8",
+      sizes: {
+        sm: "max-w-3xl",
+        md: "max-w-5xl",
+        lg: "max-w-7xl",
+        xl: "max-w-screen-xl",
+        full: "max-w-full"
+      }
+    },
 
     // Typography components
-    typography {
-        heading {
-            h1 "text-4xl font-bold text-gray-900 mb-4"
-            h2 "text-3xl font-bold text-gray-900 mb-3"
-            h3 "text-2xl font-semibold text-gray-900 mb-2"
-            h4 "text-xl font-semibold text-gray-900 mb-2"
-            h5 "text-lg font-medium text-gray-900 mb-1"
-            h6 "text-base font-medium text-gray-900 mb-1"
-        }
-        text {
-            body "text-base text-gray-700 leading-relaxed"
-            caption "text-sm text-gray-500"
-            overline "text-xs uppercase tracking-wide text-gray-500 font-medium"
-        }
+    typography: {
+      heading: {
+        h1: "text-4xl font-bold text-gray-900 mb-4",
+        h2: "text-3xl font-bold text-gray-900 mb-3",
+        h3: "text-2xl font-semibold text-gray-900 mb-2",
+        h4: "text-xl font-semibold text-gray-900 mb-2",
+        h5: "text-lg font-medium text-gray-900 mb-1",
+        h6: "text-base font-medium text-gray-900 mb-1"
+      },
+      text: {
+        body: "text-base text-gray-700 leading-relaxed",
+        caption: "text-sm text-gray-500",
+        overline: "text-xs uppercase tracking-wide text-gray-500 font-medium"
+      }
     }
-}
+  },
 
-// Layout components
-layouts {
+  // Layout components
+  layouts: {
     // Flexbox utilities
-    flex {
-        row "flex"
-        col "flex flex-col"
-        center "flex items-center justify-center"
-        between "flex items-center justify-between"
-        around "flex items-center justify-around"
-    }
+    flex: {
+      row: "flex",
+      col: "flex flex-col",
+      center: "flex items-center justify-center",
+      between: "flex items-center justify-between",
+      around: "flex items-center justify-around"
+    },
 
     // Grid system
-    grid {
-        cols_1 "grid grid-cols-1"
-        cols_2 "grid grid-cols-1 md:grid-cols-2"
-        cols_3 "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3"
-        cols_4 "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4"
-        gap_4 "gap-4"
-        gap_6 "gap-6"
-        gap_8 "gap-8"
-    }
+    grid: {
+      cols_1: "grid grid-cols-1",
+      cols_2: "grid grid-cols-1 md:grid-cols-2",
+      cols_3: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3",
+      cols_4: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4",
+      gap_4: "gap-4",
+      gap_6: "gap-6",
+      gap_8: "gap-8"
+    },
 
     // Spacing utilities
-    spacing {
-        section "py-20 lg:py-32"
-        container "container"
+    spacing: {
+      section: "py-20 lg:py-32",
+      container: "container"
     }
-}
+  },
 
-// Animation system
-animations {
-    fade_in "animate-fade-in"
-    slide_up "animate-slide-up"
-    bounce_subtle "animate-bounce-subtle"
-    scale_in "animate-scale-in"
+  // Animation system
+  animations: {
+    fade_in: "animate-fade-in",
+    slide_up: "animate-slide-up",
+    bounce_subtle: "animate-bounce-subtle",
+    scale_in: "animate-scale-in",
 
-    keyframes {
-        fade_in {
-            from "opacity: 0"
-            to "opacity: 1"
-        }
-        slide_up {
-            from "transform: translateY(10px); opacity: 0"
-            to "transform: translateY(0); opacity: 1"
-        }
-        bounce_subtle {
-            0% "transform: translateY(0)"
-            50% "transform: translateY(-5px)"
-            100% "transform: translateY(0)"
-        }
-        scale_in {
-            from "transform: scale(0.95); opacity: 0"
-            to "transform: scale(1); opacity: 1"
-        }
+    keyframes: {
+      fade_in: {
+        from: "opacity: 0",
+        to: "opacity: 1"
+      },
+      slide_up: {
+        from: "transform: translateY(10px); opacity: 0",
+        to: "transform: translateY(0); opacity: 1"
+      },
+      bounce_subtle: {
+        "0%": "transform: translateY(0)",
+        "50%": "transform: translateY(-5px)",
+        "100%": "transform: translateY(0)"
+      },
+      scale_in: {
+        from: "transform: scale(0.95); opacity: 0",
+        to: "transform: scale(1); opacity: 1"
+      }
     }
-}
+  },
 
-// Responsive design breakpoints
-breakpoints {
-    sm "640px"
-    md "768px"
-    lg "1024px"
-    xl "1280px"
-    "2xl" "1536px"
-}
+  // Responsive design breakpoints
+  breakpoints: {
+    sm: "640px",
+    md: "768px",
+    lg: "1024px",
+    xl: "1280px",
+    "2xl": "1536px"
+  },
 
-// Dark mode support
-dark_mode {
-    enabled true
-    selector "class"
-    styles {
-        // Dark mode color overrides
-        primary_900 "#1e293b"
-        gray_900 "#0f172a"
-        gray_800 "#1e293b"
-        gray_700 "#334155"
+  // Dark mode support
+  dark_mode: {
+    enabled: true,
+    selector: "class",
+    styles: {
+      // Dark mode color overrides
+      primary_900: "#1e293b",
+      gray_900: "#0f172a",
+      gray_800: "#1e293b",
+      gray_700: "#334155"
     }
+  }
 }

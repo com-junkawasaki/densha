@@ -1,142 +1,285 @@
-// Hello World Homepage - Kotoba Template
+// Hello World Homepage - Kotoba Template (Jsonnet format)
 // This demonstrates the basic usage of Densha with Kotoba templates
 
-metadata {
-    layout "layout"
-    title "Welcome to Hello World"
-}
+{
+  // Metadata configuration
+  metadata: {
+    layout: "layout",
+    title: "Welcome to Hello World",
+  },
 
-template {
-    div class="max-w-4xl mx-auto" {
-        // Hero Section
-        section class="text-center py-16" {
-            h1 class="text-5xl font-bold text-gray-900 mb-6" {
-                "Hello, World! 🌍"
-            }
-            p class="text-xl text-gray-600 mb-8 max-w-2xl mx-auto" {
-                "Welcome to your first Densha application. This is a simple example "
-                "demonstrating how to use Kotoba templates with the Densha web framework."
-            }
-
-            div class="space-x-4" {
-                @button(label="Get Started", variant="primary", size="lg") {}
-                @button(label="Learn More", variant="outline", size="lg") {}
-            }
-        }
-
-        // Features Section
-        section class="py-16" {
-            h2 class="text-3xl font-bold text-center text-gray-900 mb-12" {
-                "Features"
-            }
-
-            div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" {
-                // Feature 1
-                @card {
-                    div class="text-center" {
-                        div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mx-auto mb-4" {
-                            span class="text-2xl" { "⚡" }
-                        }
-                        h3 class="text-xl font-semibold text-gray-900 mb-2" { "Fast" }
-                        p class="text-gray-600" {
-                            "Built with Rust for maximum performance and reliability."
-                        }
-                    }
+  // Main template structure
+  template: {
+    type: "div",
+    className: "max-w-4xl mx-auto",
+    children: [
+      // Hero Section
+      {
+        type: "section",
+        className: "text-center py-16",
+        children: [
+          {
+            type: "h1",
+            className: "text-5xl font-bold text-gray-900 mb-6",
+            children: ["Hello, World! 🌍"]
+          },
+          {
+            type: "p",
+            className: "text-xl text-gray-600 mb-8 max-w-2xl mx-auto",
+            children: [
+              "Welcome to your first Densha application. This is a simple example ",
+              "demonstrating how to use Kotoba templates with the Densha web framework."
+            ]
+          },
+          {
+            type: "div",
+            className: "space-x-4",
+            children: [
+              {
+                type: "button",
+                component: "Button",
+                props: {
+                  label: "Get Started",
+                  variant: "primary",
+                  size: "lg"
                 }
-
-                // Feature 2
-                @card {
-                    div class="text-center" {
-                        div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mx-auto mb-4" {
-                            span class="text-2xl" { "🔒" }
-                        }
-                        h3 class="text-xl font-semibold text-gray-900 mb-2" { "Type Safe" }
-                        p class="text-gray-600" {
-                            "Leverage Rust's powerful type system for safer web applications."
-                        }
-                    }
+              },
+              {
+                type: "button",
+                component: "Button",
+                props: {
+                  label: "Learn More",
+                  variant: "outline",
+                  size: "lg"
                 }
+              }
+            ]
+          }
+        ]
+      },
 
-                // Feature 3
-                @card {
-                    div class="text-center" {
-                        div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mx-auto mb-4" {
-                            span class="text-2xl" { "🎨" }
-                        }
-                        h3 class="text-xl font-semibold text-gray-900 mb-2" { "Modern UI" }
-                        p class="text-gray-600" {
-                            "Beautiful, responsive UI components with Tailwind CSS."
-                        }
-                    }
-                }
-            }
-        }
+      // Features Section
+      {
+        type: "section",
+        className: "py-16",
+        children: [
+          {
+            type: "h2",
+            className: "text-3xl font-bold text-center text-gray-900 mb-12",
+            children: ["Features"]
+          },
+          {
+            type: "div",
+            className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8",
+            children: [
+              // Feature 1
+              {
+                type: "div",
+                component: "Card",
+                children: [
+                  {
+                    type: "div",
+                    className: "text-center",
+                    children: [
+                      {
+                        type: "div",
+                        className: "w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mx-auto mb-4",
+                        children: [
+                          {
+                            type: "span",
+                            className: "text-2xl",
+                            children: ["⚡"]
+                          }
+                        ]
+                      },
+                      {
+                        type: "h3",
+                        className: "text-xl font-semibold text-gray-900 mb-2",
+                        children: ["Fast"]
+                      },
+                      {
+                        type: "p",
+                        className: "text-gray-600",
+                        children: ["Built with Rust for maximum performance and reliability."]
+                      }
+                    ]
+                  }
+                ]
+              },
 
-        // API Demo Section
-        section class="py-16 bg-gray-50 -mx-4 px-4" {
-            div class="max-w-4xl mx-auto" {
-                h2 class="text-3xl font-bold text-center text-gray-900 mb-8" {
-                    "Try the API"
-                }
-                p class="text-center text-gray-600 mb-8" {
-                    "Click the button below to test the API endpoint."
-                }
+              // Feature 2
+              {
+                type: "div",
+                component: "Card",
+                children: [
+                  {
+                    type: "div",
+                    className: "text-center",
+                    children: [
+                      {
+                        type: "div",
+                        className: "w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mx-auto mb-4",
+                        children: [
+                          {
+                            type: "span",
+                            className: "text-2xl",
+                            children: ["🔒"]
+                          }
+                        ]
+                      },
+                      {
+                        type: "h3",
+                        className: "text-xl font-semibold text-gray-900 mb-2",
+                        children: ["Type Safe"]
+                      },
+                      {
+                        type: "p",
+                        className: "text-gray-600",
+                        children: ["Leverage Rust's powerful type system for safer web applications."]
+                      }
+                    ]
+                  }
+                ]
+              },
 
-                div class="text-center" {
-                    button id="api-test-btn" class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors" {
-                        "Test API"
-                    }
-                }
+              // Feature 3
+              {
+                type: "div",
+                component: "Card",
+                children: [
+                  {
+                    type: "div",
+                    className: "text-center",
+                    children: [
+                      {
+                        type: "div",
+                        className: "w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mx-auto mb-4",
+                        children: [
+                          {
+                            type: "span",
+                            className: "text-2xl",
+                            children: ["🎨"]
+                          }
+                        ]
+                      },
+                      {
+                        type: "h3",
+                        className: "text-xl font-semibold text-gray-900 mb-2",
+                        children: ["Modern UI"]
+                      },
+                      {
+                        type: "p",
+                        className: "text-gray-600",
+                        children: ["Beautiful, responsive UI components with Tailwind CSS."]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
 
-                div id="api-result" class="mt-8 p-4 bg-white rounded-lg border hidden" {
-                    pre id="api-response" class="text-sm text-gray-800" { }
-                }
-            }
-        }
+      // API Demo Section
+      {
+        type: "section",
+        className: "py-16 bg-gray-50 -mx-4 px-4",
+        children: [
+          {
+            type: "div",
+            className: "max-w-4xl mx-auto",
+            children: [
+              {
+                type: "h2",
+                className: "text-3xl font-bold text-center text-gray-900 mb-8",
+                children: ["Try the API"]
+              },
+              {
+                type: "p",
+                className: "text-center text-gray-600 mb-8",
+                children: ["Click the button below to test the API endpoint."]
+              },
+              {
+                type: "div",
+                className: "text-center",
+                children: [
+                  {
+                    type: "button",
+                    id: "api-test-btn",
+                    className: "bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors",
+                    children: ["Test API"]
+                  }
+                ]
+              },
+              {
+                type: "div",
+                id: "api-result",
+                className: "mt-8 p-4 bg-white rounded-lg border hidden",
+                children: [
+                  {
+                    type: "pre",
+                    id: "api-response",
+                    className: "text-sm text-gray-800",
+                    children: []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
 
-        // Getting Started Section
-        section class="py-16" {
-            h2 class="text-3xl font-bold text-center text-gray-900 mb-8" {
-                "Getting Started"
-            }
+      // Getting Started Section
+      {
+        type: "section",
+        className: "py-16",
+        children: [
+          {
+            type: "h2",
+            className: "text-3xl font-bold text-center text-gray-900 mb-8",
+            children: ["Getting Started"]
+          },
+          {
+            type: "div",
+            className: "bg-gray-900 text-white p-6 rounded-lg",
+            children: [
+              {
+                type: "pre",
+                className: "text-green-400",
+                children: ["# Install Densha\ncargo install densha\n\n# Create a new project\ndensha new my-app\n\n# Start development server\ncd my-app\ndensha dev"]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
 
-            div class="bg-gray-900 text-white p-6 rounded-lg" {
-                pre class="text-green-400" {
-                    "# Install Densha
-cargo install densha
+  // Client-side JavaScript
+  script: {
+    type: "script",
+    content: |||
+      // API test functionality
+      document.getElementById('api-test-btn').addEventListener('click', async () => {
+          try {
+              const response = await fetch('/api/hello');
+              const data = await response.json();
 
-# Create a new project
-densha new my-app
+              const resultDiv = document.getElementById('api-result');
+              const responsePre = document.getElementById('api-response');
 
-# Start development server
-cd my-app
-densha dev"
-                }
-            }
-        }
-    }
+              responsePre.textContent = JSON.stringify(data, null, 2);
+              resultDiv.classList.remove('hidden');
 
-    // Client-side JavaScript
-    script {
-        // API test functionality
-        document.getElementById('api-test-btn').addEventListener('click', async () => {
-            try {
-                const response = await fetch('/api/hello');
-                const data = await response.json();
+              console.log('API Response:', data);
+          } catch (error) {
+              console.error('API Error:', error);
+              alert('Failed to fetch API: ' + error.message);
+          }
+      });
 
-                const resultDiv = document.getElementById('api-result');
-                const responsePre = document.getElementById('api-response');
-
-                responsePre.textContent = JSON.stringify(data, null, 2);
-                resultDiv.classList.remove('hidden');
-
-                console.log('API Response:', data);
-            } catch (error) {
-                console.error('API Error:', error);
-                alert('Failed to fetch API: ' + error.message);
-            }
-        });
-
-        console.log('🎉 Hello World page loaded!');
-    }
+      console.log('🎉 Hello World page loaded!');
+    |||
+  }
 }

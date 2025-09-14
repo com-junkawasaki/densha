@@ -5,7 +5,10 @@
     "frontendDist": "../src"
   },
   "bundle": {
-    "active": true
+    "active": true,
+    "icon": [
+      "icons/icon.png"
+    ]
   },
   "identifier": "com.junkawasaki.densha.example",
   "productName": "Densha Tauri Example",
