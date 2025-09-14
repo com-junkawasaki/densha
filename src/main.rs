@@ -149,53 +149,10 @@ async fn handle_page_request(path: &str) -> Result<hyper::Response<hyper::Body>,
 
     // Fall back to KDL if others not found
     if std::path::Path::new(kdl_path).exists() {
-        // Return HTML indicating Kotoba component found (legacy KDL support)
-        let html = format!(r#"<!DOCTYPE html>
-<html>
-<head>
-    <title>Densha - Kotoba Component</title>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link href="/public/globals.css" rel="stylesheet">
-</head>
-<body class="bg-gray-50">
-    <div class="container mx-auto py-8">
-        <div class="max-w-4xl mx-auto bg-white rounded-lg shadow-lg p-8">
-            <h1 class="text-4xl font-bold text-center mb-8 text-blue-600">
-                🚀 Kotoba Component Found!
-            </h1>
-            <div class="text-center space-y-4">
-                <p class="text-gray-600 text-lg">
-                    Path: <strong>{}</strong>
-                </p>
-                <p class="text-gray-600">
-                    Kotoba Component: <code class="bg-gray-100 px-2 py-1 rounded">{}</code>
-                </p>
-                <div class="mt-8 space-x-4">
-                    <a href="/" class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors">
-                        Home
-                    </a>
-                    <a href="/about" class="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition-colors">
-                        About
-                    </a>
-                    <a href="/api/hello" class="bg-purple-600 text-white px-6 py-3 rounded-lg hover:bg-purple-700 transition-colors">
-                        API Test
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
-</body>
-</html>"#, path, kdl_path);
-
-        Ok(hyper::Response::builder()
-            .status(hyper::StatusCode::OK)
-            .header("content-type", "text/html")
-            .body(hyper::Body::from(html))
-            .unwrap())
-    } else {
-        not_found_response()
+        return process_template_file(kdl_path, "KDL").await;
     }
+
+    not_found_response()
 }
 
 /// Process JSONnet page template
@@ -216,12 +173,8 @@ async fn process_template_file(template_path: &str, template_type: &str) -> Resu
 
             let html_result: Result<String, Box<dyn std::error::Error + Send + Sync>> = match template_type {
                 "JSONnet" => transpiler.process_jsonnet_template(&content, None).await,
-                "Kotoba" => {
-                    match transpiler.process_kotoba_template(&content, None) {
-                        Ok(result) => Ok(result),
-                        Err(e) => Err(e),
-                    }
-                },
+                "Kotoba" => transpiler.process_kotoba_template(&content, None).await,
+                "KDL" => transpiler.process_kdl_template(&content, None).await,
                 _ => Err(Box::new(densha::error::DenshaError::Template("Unknown template type".to_string()))),
             };
 
