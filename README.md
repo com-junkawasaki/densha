@@ -126,6 +126,26 @@ export async function POST(request) {
 | `app/blog/[slug]/page.kotoba` | `/blog/:slug` | Dynamic route |
 | `api/users/route.kotoba` | `/api/users` | API endpoint |
 
+## Schema Validation
+
+Densha validates your `.kotoba` files against JSON schemas to ensure they follow the correct structure. This helps catch errors early and provides better development experience.
+
+### Supported Formats
+
+Densha supports two formats for `.kotoba` files:
+
+1. **Jsonnet Format** - JSON-like syntax for complex templates
+2. **DSL Format** - Custom HTML-like syntax for simpler templates
+
+### Validation
+
+Schema validation runs automatically during:
+- Development server startup
+- Build process
+- Manual validation with `densha validate`
+
+Use `densha validate --strict` in CI/CD pipelines to fail builds on validation errors.
+
 ## Available Scripts
 
 ### Development
@@ -141,6 +161,11 @@ export async function POST(request) {
 - `densha export` - Export to static files (service target, default)
 - `densha export --target service` - Export web application
 - `densha export --target system` - Export desktop application
+
+### Validation
+- `densha validate` - Validate all .kotoba files against schemas
+- `densha validate <path>` - Validate specific files or directories
+- `densha validate --strict` - Exit with error code on validation failures
 
 ### Project Management
 - `densha init` - Create a new project

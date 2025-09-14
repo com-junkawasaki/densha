@@ -7,7 +7,10 @@ use clap::{Parser, Subcommand};
 use densha::config::Config;
 #[cfg(feature = "web-server")]
 use densha::server::Server;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+
+mod schema;
+use schema::{KotobaValidator, ValidationResult};
 
 #[derive(Parser)]
 #[command(name = "densha")]
@@ -123,6 +126,17 @@ enum Commands {
         status: bool,
     },
 
+    /// Validate Kotoba template files against schemas
+    Validate {
+        /// Files or directories to validate (default: app/ and api/)
+        #[arg(default_value = ".")]
+        paths: Vec<String>,
+
+        /// Exit with error code on validation failures
+        #[arg(long)]
+        strict: bool,
+    },
+
     /// Show information about the project
     Info,
 }
@@ -152,6 +166,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         Commands::Telemetry { enable, disable, status } => {
             run_telemetry(enable, disable, status).await?;
+        }
+        Commands::Validate { paths, strict } => {
+            run_validate(paths, strict).await?;
         }
         Commands::Info => {
             run_info().await?;
@@ -449,6 +466,38 @@ async fn process_kotoba_page(kotoba_path: &str) -> Result<hyper::Response<hyper:
 
 /// Generic template file processor - delegates to Kotoba CLI
 async fn process_template_file(template_path: &str, template_type: &str) -> Result<hyper::Response<hyper::Body>, std::convert::Infallible> {
+    // First, validate the .kotoba file against schema
+    let validator = match KotobaValidator::new() {
+        Ok(v) => v,
+        Err(e) => {
+            return error_response(
+                "Schema Validation Error",
+                &format!("Failed to initialize schema validator: {}", e),
+                template_path
+            );
+        }
+    };
+
+    let validation_result = match validator.validate_file(template_path) {
+        Ok(result) => result,
+        Err(e) => {
+            return error_response(
+                "File Read Error",
+                &format!("Failed to read template file: {}", e),
+                template_path
+            );
+        }
+    };
+
+    if !validation_result.is_valid {
+        let error_details = validation_result.errors.join("; ");
+        return error_response(
+            "Schema Validation Failed",
+            &format!("Template file does not conform to schema: {}", error_details),
+            template_path
+        );
+    }
+
     // Delegate to Kotoba CLI for template processing
     use std::process::Command;
 
@@ -509,6 +558,39 @@ async fn process_template_file(template_path: &str, template_type: &str) -> Resu
                 .unwrap())
         }
     }
+}
+
+/// Create an error response for template processing failures
+fn error_response(title: &str, message: &str, file_path: &str) -> Result<hyper::Response<hyper::Body>, std::convert::Infallible> {
+    let error_html = format!(r#"<!DOCTYPE html>
+<html>
+<head>
+    <title>{} - Densha</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="/public/globals.css" rel="stylesheet">
+</head>
+<body class="bg-gray-50">
+    <div class="container mx-auto py-8">
+        <div class="max-w-4xl mx-auto bg-white rounded-lg shadow-lg p-8 text-center">
+            <h1 class="text-4xl font-bold text-red-600 mb-4">{}</h1>
+            <p class="text-gray-600 mb-4">{}</p>
+            <p class="text-sm text-gray-500 mt-4">File: {}</p>
+            <div class="mt-6">
+                <a href="/" class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors">
+                    Go Home
+                </a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>"#, title, title, message, file_path);
+
+    Ok(hyper::Response::builder()
+        .status(hyper::StatusCode::INTERNAL_SERVER_ERROR)
+        .header("content-type", "text/html")
+        .body(hyper::Body::from(error_html))
+        .unwrap())
 }
 
 /// Parse HTML content to separate head and body parts
@@ -718,6 +800,9 @@ async fn build_pages(output_dir: &PathBuf, verbose: bool) -> anyhow::Result<()> 
         return Ok(());
     }
 
+    // Initialize schema validator
+    let validator = KotobaValidator::new().map_err(|e| anyhow::anyhow!("Failed to create validator: {}", e))?;
+
     for entry in WalkDir::new(&app_dir).into_iter().filter_map(|e| e.ok()) {
         let path = entry.path();
 
@@ -726,6 +811,16 @@ async fn build_pages(output_dir: &PathBuf, verbose: bool) -> anyhow::Result<()> 
                 let relative_path = path.strip_prefix(&app_dir)?;
                 if verbose {
                     println!("📄 Processing: {}", relative_path.display());
+                }
+
+                // Validate schema first
+                let validation_result = validator.validate_file(path).map_err(|e| anyhow::anyhow!("Validation failed: {}", e))?;
+                if !validation_result.is_valid {
+                    let error_details = validation_result.errors.join("; ");
+                    println!("❌ Schema validation failed for {}: {}", relative_path.display(), error_details);
+                    // Continue processing but warn about validation errors
+                } else if verbose {
+                    println!("✅ Schema validation passed for {}", relative_path.display());
                 }
 
                 // Read and process the template
@@ -1561,6 +1656,96 @@ async fn run_telemetry(enable: bool, disable: bool, status: bool) -> anyhow::Res
     }
 
     Ok(())
+}
+
+/// Validate Kotoba template files against schemas
+async fn run_validate(paths: Vec<String>, strict: bool) -> anyhow::Result<()> {
+    println!("🔍 Validating Kotoba template files...");
+
+    let validator = KotobaValidator::new().map_err(|e| anyhow::anyhow!("Failed to create validator: {}", e))?;
+    let mut total_files = 0;
+    let mut valid_files = 0;
+    let mut invalid_files = 0;
+
+    for path_str in paths {
+        let path = PathBuf::from(&path_str);
+
+        if !path.exists() {
+            println!("⚠️  Path '{}' does not exist, skipping", path_str);
+            continue;
+        }
+
+        if path.is_file() {
+            // Validate single file
+            if let Some(extension) = path.extension() {
+                if extension == "kotoba" || extension == "jsonnet" {
+                    total_files += 1;
+                    let result = validator.validate_file(&path).map_err(|e| anyhow::anyhow!("Validation failed: {}", e))?;
+                    print_validation_result(&path, &result);
+
+                    if result.is_valid {
+                        valid_files += 1;
+                    } else {
+                        invalid_files += 1;
+                    }
+                }
+            }
+        } else {
+            // Validate directory recursively
+            let mut files_found = 0;
+            for entry in walkdir::WalkDir::new(&path).into_iter().filter_map(|e| e.ok()) {
+                let entry_path = entry.path();
+                if let Some(extension) = entry_path.extension() {
+                    if extension == "kotoba" || extension == "jsonnet" {
+                        total_files += 1;
+                        files_found += 1;
+
+                        let result = validator.validate_file(entry_path).map_err(|e| anyhow::anyhow!("Validation failed: {}", e))?;
+                        print_validation_result(entry_path, &result);
+
+                        if result.is_valid {
+                            valid_files += 1;
+                        } else {
+                            invalid_files += 1;
+                        }
+                    }
+                }
+            }
+
+            if files_found == 0 {
+                println!("⚠️  No .kotoba or .jsonnet files found in '{}'", path_str);
+            }
+        }
+    }
+
+    println!();
+    println!("📊 Validation Summary:");
+    println!("  Total files: {}", total_files);
+    println!("  Valid: {} ✅", valid_files);
+    println!("  Invalid: {} ❌", invalid_files);
+
+    if strict && invalid_files > 0 {
+        println!();
+        println!("❌ Validation failed in strict mode");
+        std::process::exit(1);
+    } else if invalid_files == 0 {
+        println!("🎉 All files passed validation!");
+    }
+
+    Ok(())
+}
+
+/// Print validation result for a file
+fn print_validation_result(path: &Path, result: &ValidationResult) {
+    let relative_path = path.strip_prefix(".").unwrap_or(path);
+    if result.is_valid {
+        println!("✅ {} - Valid", relative_path.display());
+    } else {
+        println!("❌ {} - Invalid:", relative_path.display());
+        for error in &result.errors {
+            println!("    {}", error);
+        }
+    }
 }
 
 /// Show information about the project

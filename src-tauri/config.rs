@@ -52,7 +52,7 @@ pub struct BuildConfig {
     pub target: BuildTarget,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub enum BuildTarget {
     Server,
     Client,
@@ -169,5 +169,187 @@ impl Config {
                 Ok(Self::default())
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+use super::*;
+use tempfile::NamedTempFile;
+use std::io::Write;
+
+    #[test]
+    fn test_default_config() {
+        let config = Config::default();
+        assert_eq!(config.server.host, "127.0.0.1");
+        assert_eq!(config.server.port, 3000);
+        assert!(!config.server.https);
+        assert!(config.dev.hot_reload);
+        assert_eq!(config.dev.port, 3000);
+        assert_eq!(config.build.output_dir, std::path::Path::new(".densha"));
+        assert!(!config.experimental.app_directory);
+    }
+
+    #[test]
+    fn test_server_config_default() {
+        let server_config = ServerConfig::default();
+        assert_eq!(server_config.host, "127.0.0.1");
+        assert_eq!(server_config.port, 3000);
+        assert!(!server_config.https);
+        assert!(server_config.ssl_cert.is_none());
+        assert!(server_config.ssl_key.is_none());
+    }
+
+    #[test]
+    fn test_dev_config_default() {
+        let dev_config = DevConfig::default();
+        assert!(dev_config.hot_reload);
+        assert_eq!(dev_config.port, 3000);
+        assert!(dev_config.watch_dirs.contains(&std::path::PathBuf::from("pages")));
+        assert!(dev_config.watch_dirs.contains(&std::path::PathBuf::from("components")));
+    }
+
+    #[test]
+    fn test_build_config_default() {
+        let build_config = BuildConfig::default();
+        assert_eq!(build_config.output_dir, std::path::Path::new(".densha"));
+        assert!(build_config.source_maps);
+        assert!(!build_config.minify);
+        match build_config.target {
+            BuildTarget::Both => {} // Expected default
+            _ => panic!("Expected BuildTarget::Both as default"),
+        }
+    }
+
+    #[test]
+    fn test_experimental_config_default() {
+        let exp_config = ExperimentalConfig::default();
+        assert!(!exp_config.app_directory);
+        assert!(!exp_config.turbopack);
+    }
+
+    #[test]
+    fn test_build_target_serialization() {
+        let targets = vec![
+            BuildTarget::Server,
+            BuildTarget::Client,
+            BuildTarget::Both,
+        ];
+
+        for target in targets {
+            let serialized = serde_json::to_string(&target).unwrap();
+            let deserialized: BuildTarget = serde_json::from_str(&serialized).unwrap();
+            assert_eq!(target, deserialized);
+        }
+    }
+
+    #[test]
+    fn test_config_serialization() {
+        let config = Config::default();
+        let serialized = serde_json::to_string(&config).unwrap();
+        let deserialized: Config = serde_json::from_str(&serialized).unwrap();
+
+        assert_eq!(config.server.host, deserialized.server.host);
+        assert_eq!(config.server.port, deserialized.server.port);
+        assert_eq!(config.dev.hot_reload, deserialized.dev.hot_reload);
+        assert_eq!(config.build.source_maps, deserialized.build.source_maps);
+    }
+
+    #[tokio::test]
+    async fn test_from_json_file() {
+        let mut temp_file = NamedTempFile::new().unwrap();
+        let config_data = r#"{
+            "server": {
+                "host": "localhost",
+                "port": 8080,
+                "https": true
+            },
+            "dev": {
+                "hot_reload": false,
+                "port": 4000
+            }
+        }"#;
+
+        write!(temp_file, "{}", config_data).unwrap();
+
+        let config = Config::from_file(temp_file.path()).await.unwrap();
+
+        assert_eq!(config.server.host, "localhost");
+        assert_eq!(config.server.port, 8080);
+        assert!(config.server.https);
+        assert!(!config.dev.hot_reload);
+        assert_eq!(config.dev.port, 4000);
+    }
+
+    #[tokio::test]
+    async fn test_from_toml_file() {
+        let mut temp_file = NamedTempFile::with_suffix(".toml").unwrap();
+        let config_data = r#"
+            [server]
+            host = "0.0.0.0"
+            port = 9000
+            https = false
+
+            [dev]
+            hot_reload = true
+            port = 5000
+
+            [build]
+            source_maps = false
+            minify = true
+        "#;
+
+        write!(temp_file, "{}", config_data).unwrap();
+
+        let config = Config::from_file(temp_file.path()).await.unwrap();
+
+        assert_eq!(config.server.host, "0.0.0.0");
+        assert_eq!(config.server.port, 9000);
+        assert!(!config.server.https);
+        assert!(config.dev.hot_reload);
+        assert_eq!(config.dev.port, 5000);
+        assert!(!config.build.source_maps);
+        assert!(config.build.minify);
+    }
+
+    #[tokio::test]
+    async fn test_from_nonexistent_file() {
+        let config = Config::from_file("nonexistent_config.json").await.unwrap();
+
+        // Should return default config
+        assert_eq!(config.server.host, "127.0.0.1");
+        assert_eq!(config.server.port, 3000);
+    }
+
+    #[tokio::test]
+    async fn test_from_jsonnet_file() {
+        let mut temp_file = NamedTempFile::with_suffix(".jsonnet").unwrap();
+        write!(temp_file, "{}", r#"{}"#).unwrap();
+
+        // Should return default config for now (jsonnet parsing not implemented)
+        let config = Config::from_jsonnet_file(temp_file.path()).await.unwrap();
+
+        assert_eq!(config.server.host, "127.0.0.1");
+        assert_eq!(config.server.port, 3000);
+    }
+
+    #[test]
+    fn test_config_clone() {
+        let config = Config::default();
+        let cloned = config.clone();
+
+        assert_eq!(config.server.host, cloned.server.host);
+        assert_eq!(config.server.port, cloned.server.port);
+        assert_eq!(config.dev.hot_reload, cloned.dev.hot_reload);
+    }
+
+    #[test]
+    fn test_config_debug() {
+        let config = Config::default();
+        let debug_str = format!("{:?}", config);
+        assert!(debug_str.contains("Config"));
+        assert!(debug_str.contains("server"));
+        assert!(debug_str.contains("dev"));
+        assert!(debug_str.contains("build"));
     }
 }
