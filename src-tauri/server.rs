@@ -188,12 +188,14 @@ impl DenshaServer {
 
     /// Handle page requests (Kotoba rendering)
     async fn handle_page_request(&self, route: &crate::router::Route, params: &std::collections::HashMap<String, String>) -> Result<Response<Body>> {
-        println!("🚀 Running file: {}", route.file_path.display());
+        println!("🚀 DEBUG: Handling page request for route: {}", route.pattern);
+        println!("🚀 DEBUG: File path: {}", route.file_path.display());
+        println!("🚀 DEBUG: File exists: {}", route.file_path.exists());
 
         // Try to render the Kotoba template
         let html = match self.kotoba_renderer.lock().unwrap().render_page_from_file(&route.file_path, None) {
             Ok(html) => {
-                println!("✅ Successfully rendered Kotoba template");
+                println!("✅ Successfully rendered Kotoba template - HTML length: {}", html.len());
                 html
             }
             Err(e) => {
