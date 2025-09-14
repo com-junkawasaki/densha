@@ -31,10 +31,13 @@ comrak = "0.18"  # Markdown processing
 syntect = "5.0"  # Syntax highlighting
 base64 = "0.21"
 uuid = { version = "1.0", features = ["v4"] }
+toml = "0.8"  # TOML configuration support
 
-# Kotoba dependencies (placeholder - adjust based on actual kotoba structure)
-# kotoba-core = { path = "../kotoba/crates/kotoba-core" }
-# kotoba-web = { path = "../kotoba/crates/kotoba-web" }
+# Kotoba framework dependencies - latest versions from GitHub
+kotoba-core = { git = "https://github.com/jun784/kotoba", branch = "main" }
+kotoba-web = { git = "https://github.com/jun784/kotoba", branch = "main" }
+kotoba-query = { git = "https://github.com/jun784/kotoba", branch = "main" }
+kotoba-types = { git = "https://github.com/jun784/kotoba", branch = "main" }
 
 [dev-dependencies]
 tempfile = "3.0"

@@ -34,25 +34,36 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 /// Run development server with hot reload
 async fn run_dev_server() -> anyhow::Result<()> {
-    println!("🔥 Starting development server with Kotoba...");
+    println!("🚀 Starting Densha development server with Kotoba...");
 
-    let (server, transpiler) = densha::init_with_kotoba().await.map_err(|e| anyhow::anyhow!("{}", e))?;
+    // Initialize Kotoba web server following Kotoba patterns
+    println!("🔧 Initializing Kotoba web framework...");
 
-    println!("📄 Loading Kotoba templates...");
-    println!("   Found {} templates", transpiler.templates().len());
+    // Try to load configuration from Jsonnet file (following Kotoba convention)
+    let config_path = "config.jsonnet";
+    let config = if std::path::Path::new(config_path).exists() {
+        println!("📄 Loading configuration from {}", config_path);
+        densha::Config::from_jsonnet_file(config_path).await?
+    } else {
+        println!("📄 Using default configuration");
+        densha::Config::default()
+    };
 
-    // Debug: Show loaded templates
-    for (name, template) in transpiler.templates() {
-        println!("   📝 Template: {} -> {} ({} chars)", name, template.file_path.display(), template.content.len());
-    }
+    // Initialize Kotoba web server
+    println!("🌐 Creating Kotoba web server...");
+    let server = densha::KotobaWebServer::new(config).await
+        .map_err(|e| anyhow::anyhow!("Kotoba web server initialization error: {}", e))?;
 
-    println!("📝 Watching for file changes...");
-    println!("   App: ./app");
-    println!("   Pages: ./pages");
-    println!("   API: ./api");
-    println!("   Public: ./public");
+    println!("✅ Kotoba web server initialized successfully");
+    println!("📂 App directory: ./app");
+    println!("🔌 API directory: ./api");
+    println!("📄 Public directory: ./public");
+    println!("🚀 Server ready at http://127.0.0.1:3000");
 
-    server.start().await.map_err(|e| anyhow::anyhow!("{}", e))?;
+    // Start the server with Kotoba's component-based architecture
+    server.run().await
+        .map_err(|e| anyhow::anyhow!("Server runtime error: {}", e))?;
+
     Ok(())
 }
 
