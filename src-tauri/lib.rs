@@ -7,7 +7,6 @@ use std::convert::Infallible;
 
 pub mod config;
 pub mod router;
-pub mod server;
 pub mod ssr;
 pub mod middleware;
 pub mod static_files;
@@ -15,8 +14,12 @@ pub mod error;
 pub mod ui;
 pub mod transpiler;
 
+#[cfg(feature = "web-server")]
+pub mod server;
+
 pub use config::Config;
 pub use router::Router;
+#[cfg(feature = "web-server")]
 pub use server::Server;
 pub use ssr::SSREngine;
 pub use middleware::{Middleware, MiddlewareChain};
@@ -26,10 +29,12 @@ pub use transpiler::KotobaTranspiler;
 
 /// Kotoba Web Server - Following Kotoba's component-based architecture
 /// This implementation provides a bridge between Densha and Kotoba patterns
+#[cfg(feature = "web-server")]
 pub struct KotobaWebServer {
     config: Config,
 }
 
+#[cfg(feature = "web-server")]
 impl KotobaWebServer {
     /// Create a new Kotoba web server following Kotoba patterns
     pub async fn new(config: Config) -> Result<Self> {
@@ -337,17 +342,20 @@ template {
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 
 /// Initialize the Densha framework with default settings
+#[cfg(feature = "web-server")]
 pub async fn init() -> Result<Server> {
     let config = Config::default();
     Server::new(config).await
 }
 
 /// Initialize the Densha framework with custom configuration
+#[cfg(feature = "web-server")]
 pub async fn init_with_config(config: Config) -> Result<Server> {
     Server::new(config).await
 }
 
 /// Initialize Densha with Kotoba transpiler
+#[cfg(feature = "web-server")]
 pub async fn init_with_kotoba() -> Result<(Server, KotobaTranspiler)> {
     let config = Config::default();
     let mut transpiler = KotobaTranspiler::new();

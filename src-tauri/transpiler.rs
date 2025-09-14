@@ -2,6 +2,9 @@
 //!
 //! This module handles the transpilation of Kotoba DSL templates
 //! to HTML/CSS that can be served by the web application.
+//!
+//! Prepared to use the kotoba2tsx crate for Kotoba to TSX conversion.
+//! Currently uses built-in implementation as fallback.
 
 use crate::error::DenshaError;
 use crate::Result;
@@ -35,7 +38,6 @@ pub struct TemplateMetadata {
 pub struct KotobaTranspiler {
     templates: HashMap<String, KotobaTemplate>,
     global_styles: String,
-    component_registry: HashMap<String, String>,
 }
 
 impl KotobaTranspiler {
@@ -43,11 +45,10 @@ impl KotobaTranspiler {
         Self {
             templates: HashMap::new(),
             global_styles: Self::default_global_styles(),
-            component_registry: Self::default_components(),
         }
     }
 
-    /// Load a template from file (supports .tsx, .kotoba, .kotoba)
+    /// Load a template from file (supports .tsx, .kotoba, .kdl)
     pub async fn load_template(&mut self, path: &Path) -> Result<()> {
         let content = tokio::fs::read_to_string(path).await?;
         let name = path.file_stem()
@@ -136,8 +137,13 @@ impl KotobaTranspiler {
                 // For now, return the TSX content as-is or provide a placeholder
                 format!("<div id=\"root\">TSX Component: {}</div>", template_name)
             }
+            "kotoba" | "kdl" => {
+                // For Kotoba/KDL templates that have been transpiled to TSX,
+                // we need to process data bindings and other dynamic features
+                self.process_tsx_template(&template.content, data)?
+            }
             _ => {
-                // For Kotoba/KDL templates, process the DSL
+                // For other templates, process as before
                 self.process_kotoba_dsl(&template.content, data).await?
             }
         };
@@ -152,7 +158,57 @@ impl KotobaTranspiler {
                     "styles": template.metadata.styles,
                     "scripts": template.metadata.scripts,
                 });
-                html = self.process_kotoba_dsl(&layout.content, &layout_data).await?;
+                html = self.process_tsx_template(&layout.content, &layout_data)?;
+            }
+        }
+
+        Ok(html)
+    }
+
+    /// Process TSX template with data bindings
+    fn process_tsx_template(&self, tsx_content: &str, data: &serde_json::Value) -> Result<String> {
+        let mut result = tsx_content.to_string();
+
+        // Process data bindings like {{variable}} in TSX context
+        // For now, we'll convert them to simple HTML with data substitution
+        result = self.process_data_bindings(&result, data)?;
+
+        // Since we have TSX content, we need to convert it to HTML
+        // This is a simplified conversion - in a real implementation,
+        // you'd use a proper TSX to HTML renderer
+        self.tsx_to_html(&result)
+    }
+
+    /// Convert TSX to HTML (simplified implementation)
+    fn tsx_to_html(&self, tsx: &str) -> Result<String> {
+        // This is a very basic TSX to HTML conversion
+        // In a real implementation, you'd use a proper JSX/HTML transformer
+        let mut html = tsx.to_string();
+
+        // Convert className to class
+        html = html.replace("className=", "class=");
+
+        // Remove React imports and other TSX-specific syntax
+        // This is a very simplified approach
+        html = regex::Regex::new(r#"import\s+.*from\s+['"'][^'"']*['"'];\s*"#)
+            .unwrap()
+            .replace_all(&html, "")
+            .to_string();
+
+        // Remove export default statements
+        html = regex::Regex::new(r#"export\s+default\s+"#)
+            .unwrap()
+            .replace_all(&html, "")
+            .to_string();
+
+        // Basic function component wrapper removal
+        if let Some(start) = html.find("function ") {
+            if let Some(end) = html.find("return (") {
+                let func_part = &html[start..end];
+                let return_part = &html[end + 7..];
+                if let Some(close) = return_part.rfind(");") {
+                    html = return_part[..close].to_string();
+                }
             }
         }
 
@@ -550,9 +606,8 @@ impl KotobaTranspiler {
 
     /// Convert KDL-style DSL to TSX format
     fn kdl_to_tsx(&self, kdl_content: &str) -> Result<String> {
-        // First convert KDL to JSON, then to TSX
-        let jsonnet = self.kotoba_to_jsonnet(kdl_content)?;
-        self.jsonnet_to_tsx(&jsonnet)
+        // For now, treat KDL the same as Kotoba
+        self.kotoba_to_tsx(kdl_content)
     }
 
     /// Convert KDL-style DSL to JSONnet format

@@ -1,0 +1,120 @@
+//! Densha Tauri Application
+//!
+//! This is the main entry point for the Tauri version of Densha.
+//! It provides a desktop application with integrated web interface.
+
+#![cfg_attr(
+    all(not(debug_assertions), target_os = "windows"),
+    windows_subsystem = "windows"
+)]
+
+use crate::config::Config;
+use crate::transpiler::KotobaTranspiler;
+use tauri::{App, Context};
+
+// Commands for IPC communication
+#[tauri::command]
+async fn get_page_content(page_path: String) -> Result<String, String> {
+    println!("📄 Requesting page content for: {}", page_path);
+
+    let transpiler = KotobaTranspiler::new();
+
+    // Try to find and process the page
+    let content_path = if page_path == "/" {
+        "app/page.kotoba".to_string()
+    } else {
+        format!("app{}/page.kotoba", page_path)
+    };
+
+    match tokio::fs::read_to_string(&content_path).await {
+        Ok(content) => {
+            match transpiler.process_kotoba_template(&content, None).await {
+                Ok(html) => Ok(html),
+                Err(e) => {
+                    println!("❌ Failed to process template: {}", e);
+                    Err(format!("Failed to process template: {}", e))
+                }
+            }
+        }
+        Err(_) => {
+            // Return 404 page
+            Ok(r#"<!DOCTYPE html>
+<html>
+<head>
+    <title>Not Found - Densha</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body>
+    <div style="display: flex; justify-content: center; align-items: center; height: 100vh; font-family: Arial, sans-serif;">
+        <div style="text-align: center;">
+            <h1 style="color: #666;">404 - Page Not Found</h1>
+            <p>The requested page could not be found.</p>
+            <a href="/" style="color: #007bff; text-decoration: none;">Go Home</a>
+        </div>
+    </div>
+</body>
+</html>"#.to_string())
+        }
+    }
+}
+
+#[tauri::command]
+async fn get_api_response(endpoint: String, method: String) -> Result<String, String> {
+    println!("🔌 API request: {} {}", method, endpoint);
+
+    // Try to find corresponding API route file
+    let api_path = if endpoint.is_empty() {
+        "api/route.kotoba".to_string()
+    } else {
+        format!("api/{}/route.kotoba", endpoint)
+    };
+
+    match tokio::fs::read_to_string(&api_path).await {
+        Ok(content) => {
+            // Simple API response simulation
+            // In a real implementation, you'd parse the Kotoba API syntax
+            Ok(format!(r#"{{"message": "API endpoint: {}", "method": "{}", "status": "success"}}"#, endpoint, method))
+        }
+        Err(_) => {
+            Err("API endpoint not found".to_string())
+        }
+    }
+}
+
+#[tauri::command]
+async fn list_files(directory: String) -> Result<Vec<String>, String> {
+    println!("📂 Listing files in: {}", directory);
+
+    match tokio::fs::read_dir(&directory).await {
+        Ok(mut entries) => {
+            let mut files = Vec::new();
+            while let Ok(Some(entry)) = entries.next_entry().await {
+                if let Ok(file_name) = entry.file_name().into_string() {
+                    files.push(file_name);
+                }
+            }
+            Ok(files)
+        }
+        Err(e) => {
+            println!("❌ Failed to read directory: {}", e);
+            Err(format!("Failed to read directory: {}", e))
+        }
+    }
+}
+
+fn main() {
+    println!("🚀 Starting Densha Tauri Application...");
+
+    tauri::Builder::default()
+        .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_fs::init())
+        .plugin(tauri_plugin_dialog::init())
+        .invoke_handler(tauri::generate_handler![
+            get_page_content,
+            get_api_response,
+            list_files
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}

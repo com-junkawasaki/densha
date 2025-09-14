@@ -5,8 +5,9 @@
 
 use clap::{Parser, Subcommand};
 use densha::config::Config;
-use densha::server::Server;
 use densha::transpiler::KotobaTranspiler;
+#[cfg(feature = "web-server")]
+use densha::server::Server;
 use std::path::PathBuf;
 
 #[derive(Parser)]
@@ -150,6 +151,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 /// Run development server with hot reload
+#[cfg(feature = "web-server")]
 async fn run_dev_server(port: u16, host: &str, open: bool) -> anyhow::Result<()> {
     println!("🚀 Starting Densha development server...");
 
@@ -182,7 +184,15 @@ async fn run_dev_server(port: u16, host: &str, open: bool) -> anyhow::Result<()>
     Ok(())
 }
 
+#[cfg(not(feature = "web-server"))]
+async fn run_dev_server(_port: u16, _host: &str, _open: bool) -> anyhow::Result<()> {
+    println!("❌ Web server feature is not enabled");
+    println!("💡 To enable web server functionality, build with --features web-server");
+    std::process::exit(1);
+}
+
 /// Handle requests following Kotoba patterns
+#[cfg(feature = "web-server")]
 async fn handle_kotoba_request(req: hyper::Request<hyper::Body>) -> Result<hyper::Response<hyper::Body>, std::convert::Infallible> {
     let path = req.uri().path();
     println!("📨 Request: {} {}", req.method(), path);
@@ -202,6 +212,7 @@ async fn handle_kotoba_request(req: hyper::Request<hyper::Body>) -> Result<hyper
 }
 
 /// Handle static file requests
+#[cfg(feature = "web-server")]
 async fn handle_static_file(path: &str) -> Result<hyper::Response<hyper::Body>, std::convert::Infallible> {
     let file_path = path.trim_start_matches("/static/").trim_start_matches("/public/");
     let full_path = std::path::Path::new("public").join(file_path);
@@ -224,6 +235,7 @@ async fn handle_static_file(path: &str) -> Result<hyper::Response<hyper::Body>, 
 }
 
 /// Handle API requests
+#[cfg(feature = "web-server")]
 async fn handle_api_request(req: hyper::Request<hyper::Body>) -> Result<hyper::Response<hyper::Body>, std::convert::Infallible> {
     let path = req.uri().path().trim_start_matches("/api/");
 
@@ -342,6 +354,7 @@ async fn execute_api_handler(_handler_code: &str, req: hyper::Request<hyper::Bod
 }
 
 /// Handle page requests
+#[cfg(feature = "web-server")]
 async fn handle_page_request(path: &str) -> Result<hyper::Response<hyper::Body>, std::convert::Infallible> {
     // Try to find corresponding files in order: .jsonnet, .kotoba, .kotoba
     let jsonnet_path = if path == "/" {
@@ -468,6 +481,7 @@ fn parse_head_body(html_content: &str) -> (String, String) {
 }
 
 /// Return 404 Not Found response
+#[cfg(feature = "web-server")]
 fn not_found_response() -> Result<hyper::Response<hyper::Body>, std::convert::Infallible> {
     Ok(hyper::Response::builder()
         .status(hyper::StatusCode::NOT_FOUND)

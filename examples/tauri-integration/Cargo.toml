@@ -1,0 +1,25 @@
+[package]
+name = "densha-tauri-example"
+version = "0.1.0"
+description = "Densha Tauri Integration Example"
+authors = ["Jun Kawasaki <jun784@example.com>"]
+license = "MIT"
+repository = "https://github.com/jun784/densha"
+edition = "2021"
+
+[dependencies]
+serde_json = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+tokio = { version = "1.0", features = ["full", "macros"] }
+chrono = { version = "0.4", features = ["serde"] }
+tauri = { version = "2.0", features = [] }
+tauri-plugin-shell = "2.0"
+tauri-plugin-fs = "2.0"
+tauri-plugin-dialog = "2.0"
+
+[build-dependencies]
+tauri-build = "2.0"
+
+[[bin]]
+name = "densha-tauri-example"
+path = "src-tauri/src/main.rs"
