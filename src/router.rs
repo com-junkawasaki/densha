@@ -61,12 +61,12 @@ impl Router {
             return Ok(());
         }
 
-        self.walk_directory(dir, route_type, prefix, dir)?;
+        self.walk_directory(dir, &route_type, prefix, dir)?;
         Ok(())
     }
 
     /// Recursively walk directory and register routes
-    fn walk_directory(&mut self, dir: &Path, route_type: RouteType, prefix: &str, base_dir: &Path) -> Result<()> {
+    fn walk_directory(&mut self, dir: &Path, route_type: &RouteType, prefix: &str, base_dir: &Path) -> Result<()> {
         let entries = std::fs::read_dir(dir)?;
 
         for entry in entries {
@@ -85,10 +85,10 @@ impl Router {
                     format!("{}/{}", prefix, dir_name)
                 };
 
-                self.walk_directory(&path, route_type, &new_prefix, base_dir)?;
+                self.walk_directory(&path, &route_type, &new_prefix, base_dir)?;
             } else if let Some(ext) = path.extension() {
                 if matches!(ext.to_str(), Some("rs") | Some("js") | Some("ts")) {
-                    self.register_route(&path, route_type, prefix, base_dir)?;
+                    self.register_route(&path, &route_type, prefix, base_dir)?;
                 }
             }
         }
@@ -97,7 +97,7 @@ impl Router {
     }
 
     /// Register a single route
-    fn register_route(&mut self, file_path: &Path, route_type: RouteType, prefix: &str, base_dir: &Path) -> Result<()> {
+    fn register_route(&mut self, file_path: &Path, route_type: &RouteType, prefix: &str, base_dir: &Path) -> Result<()> {
         let relative_path = file_path.strip_prefix(base_dir).unwrap_or(file_path);
         let route_path = self.file_path_to_route_path(relative_path, prefix);
 
@@ -107,7 +107,7 @@ impl Router {
             file_path: file_path.to_path_buf(),
             pattern: route_path.clone(),
             params,
-            route_type,
+            route_type: route_type.clone(),
         };
 
         self.routes.insert(route_path.clone(), route);

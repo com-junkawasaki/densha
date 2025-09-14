@@ -10,6 +10,8 @@ pub mod ssr;
 pub mod middleware;
 pub mod static_files;
 pub mod error;
+pub mod ui;
+pub mod transpiler;
 
 pub use config::Config;
 pub use router::Router;
@@ -17,6 +19,8 @@ pub use server::Server;
 pub use ssr::SSREngine;
 pub use middleware::{Middleware, MiddlewareChain};
 pub use static_files::StaticFileHandler;
+pub use ui::*;
+pub use transpiler::KotobaTranspiler;
 
 /// Result type alias for Densha operations
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
@@ -30,4 +34,16 @@ pub async fn init() -> Result<Server> {
 /// Initialize the Densha framework with custom configuration
 pub async fn init_with_config(config: Config) -> Result<Server> {
     Server::new(config).await
+}
+
+/// Initialize Densha with Kotoba transpiler
+pub async fn init_with_kotoba() -> Result<(Server, KotobaTranspiler)> {
+    let config = Config::default();
+    let mut transpiler = KotobaTranspiler::new();
+
+    // Load Kotoba templates from app directory
+    transpiler.load_templates_from_dir(std::path::Path::new("app")).await?;
+
+    let server = Server::new(config).await?;
+    Ok((server, transpiler))
 }

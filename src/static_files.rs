@@ -161,6 +161,8 @@ impl AssetPipeline {
 
     /// Recursively process directory
     async fn process_directory(&self, source: &Path, output: &Path) -> Result<()> {
+        use std::pin::Pin;
+        use std::future::Future;
         let mut entries = fs::read_dir(source).await?;
 
         while let Some(entry) = entries.next_entry().await? {
@@ -170,7 +172,7 @@ impl AssetPipeline {
                 let dir_name = path.file_name().unwrap();
                 let output_subdir = output.join(dir_name);
                 fs::create_dir_all(&output_subdir).await?;
-                self.process_directory(&path, &output_subdir).await?;
+                Box::pin(self.process_directory(&path, &output_subdir)).await?;
             } else {
                 self.process_file(&path, output).await?;
             }

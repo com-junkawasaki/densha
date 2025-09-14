@@ -5,6 +5,7 @@
 
 use densha::config::Config;
 use densha::server::Server;
+use densha::transpiler::KotobaTranspiler;
 use std::env;
 use std::path::PathBuf;
 
@@ -32,23 +33,24 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 /// Run development server with hot reload
-async fn run_dev_server() -> Result<(), Box<dyn std::error::Error>> {
+async fn run_dev_server() -> anyhow::Result<()> {
     println!("🔥 Starting development server...");
 
     let config = Config::default();
-    let server = Server::new(config).await?;
+    let server = Server::new(config).await.map_err(|e| anyhow::anyhow!("{}", e))?;
 
     println!("📝 Watching for file changes...");
+    println!("   App: ./app");
     println!("   Pages: ./pages");
     println!("   API: ./api");
     println!("   Public: ./public");
 
-    server.start().await?;
+    server.start().await.map_err(|e| anyhow::anyhow!("{}", e))?;
     Ok(())
 }
 
 /// Build the application for production
-async fn run_build() -> Result<(), Box<dyn std::error::Error>> {
+async fn run_build() -> anyhow::Result<()> {
     println!("🔨 Building for production...");
 
     // Create output directory
@@ -63,13 +65,13 @@ async fn run_build() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 /// Run production server
-async fn run_production_server() -> Result<(), Box<dyn std::error::Error>> {
+async fn run_production_server() -> anyhow::Result<()> {
     println!("🌐 Starting production server...");
 
     let config = Config::default();
-    let server = Server::new(config).await?;
+    let server = Server::new(config).await.map_err(|e| anyhow::anyhow!("{}", e))?;
 
-    server.start().await?;
+    server.start().await.map_err(|e| anyhow::anyhow!("{}", e))?;
     Ok(())
 }
 

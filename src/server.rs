@@ -6,9 +6,10 @@ use crate::middleware::{MiddlewareChain, CorsMiddleware, LoggerMiddleware};
 use crate::router::{Router, RouteType};
 use crate::ssr::SSREngine;
 use crate::static_files::StaticFileHandler;
+use crate::transpiler::KotobaTranspiler;
 use crate::Result;
 use hyper::service::{make_service_fn, service_fn};
-use hyper::{Body, Request, Response, Server, StatusCode};
+use hyper::{Body, Request, Response, Server as HyperServer, StatusCode};
 use std::convert::Infallible;
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -25,11 +26,18 @@ pub struct DenshaServer {
     static_handler: StaticFileHandler,
     /// Middleware chain
     middleware_chain: MiddlewareChain,
+    /// Kotoba transpiler for processing KDL templates
+    transpiler: Option<KotobaTranspiler>,
 }
 
 impl DenshaServer {
     /// Create a new server with configuration
     pub async fn new(config: Config) -> Result<Self> {
+        Self::new_with_transpiler(config, None).await
+    }
+
+    /// Create a new server with Kotoba transpiler
+    pub async fn new_with_transpiler(config: Config, transpiler: Option<KotobaTranspiler>) -> Result<Self> {
         let mut router = Router::new();
         let mut ssr_engine = SSREngine::new();
 
@@ -54,6 +62,7 @@ impl DenshaServer {
             ssr_engine,
             static_handler,
             middleware_chain,
+            transpiler,
         })
     }
 
@@ -80,7 +89,7 @@ impl DenshaServer {
             }
         });
 
-        let server = Server::bind(&addr).serve(make_svc);
+        let server = HyperServer::bind(&addr).serve(make_svc);
 
         println!("✅ Server ready");
 
@@ -90,7 +99,7 @@ impl DenshaServer {
     }
 
     /// Handle incoming HTTP request
-    async fn handle_request(&self, mut req: Request<Body>) -> Result<Response<Body>, Infallible> {
+    async fn handle_request(&self, mut req: Request<Body>) -> std::result::Result<Response<Body>, Infallible> {
         // Process middleware before request
         if let Err(e) = self.middleware_chain.process_request(&mut req).await {
             return Ok(self.error_response(StatusCode::BAD_REQUEST, &e.to_string()));
@@ -139,7 +148,35 @@ impl DenshaServer {
 
     /// Handle page requests (SSR)
     async fn handle_page_request(&self, route: &crate::router::Route, params: &std::collections::HashMap<String, String>) -> Result<Response<Body>> {
-        // Get initial props (simplified)
+        // Try Kotoba transpiler first
+        if let Some(transpiler) = &self.transpiler {
+            // Check if we have a Kotoba template for this route
+            let template_name = route.file_path.file_stem()
+                .and_then(|s| s.to_str())
+                .unwrap_or("page");
+
+            if transpiler.templates().contains_key(template_name) {
+                // Get initial props
+                let props = serde_json::json!({
+                    "params": params,
+                    "route": route.pattern,
+                    "title": format!("Page: {}", route.pattern)
+                });
+
+                // Transpile and render Kotoba template
+                let html = transpiler.transpile_to_html(template_name, &props).await?;
+
+                let response = Response::builder()
+                    .status(StatusCode::OK)
+                    .header("content-type", "text/html")
+                    .body(Body::from(html))
+                    .map_err(|e| DenshaError::Runtime(format!("Failed to build response: {}", e)))?;
+
+                return Ok(response);
+            }
+        }
+
+        // Fallback to regular SSR engine
         let props = serde_json::json!({
             "params": params,
             "route": route.pattern,
