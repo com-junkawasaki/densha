@@ -252,8 +252,9 @@ async fn process_api_route_file(api_path: &str, req: hyper::Request<hyper::Body>
     match tokio::fs::read_to_string(api_path).await {
         Ok(content) => {
             // Parse the Kotoba API route content
-            match parse_api_route(&content, req.method().as_str(), req).await {
-                Ok(response) => response,
+            let method = req.method().as_str().to_string();
+            match parse_api_route(&content, &method, req).await {
+                Ok(response) => Ok(response),
                 Err(e) => {
                     let error_response = format!(r#"{{"error": "Failed to process API route: {}"}}"#, e);
                     Ok(hyper::Response::builder()
@@ -815,11 +816,12 @@ async fn create_project_structure(project_dir: &PathBuf, template: &str) -> anyh
 /// Create basic project files
 async fn create_basic_files(project_dir: &PathBuf, template: &str) -> anyhow::Result<()> {
     match template {
-        "blog" => create_blog_template(project_dir).await,
-        "api" => create_api_template(project_dir).await,
-        "fullstack" => create_fullstack_template(project_dir).await,
-        _ => create_default_template(project_dir).await,
+        "blog" => create_blog_template(project_dir).await?,
+        "api" => create_api_template(project_dir).await?,
+        "fullstack" => create_fullstack_template(project_dir).await?,
+        _ => create_default_template(project_dir).await?,
     }
+    Ok(())
 }
 
 /// Create default template
@@ -875,6 +877,127 @@ async fn create_shared_files(project_dir: &PathBuf) -> anyhow::Result<()> {
 
     tokio::fs::write(project_dir.join("app/layout.kotoba"), layout_content).await?;
 
+    // Create README
+    let readme_content = format!(r#"# {} 🚀
+
+A modern web application built with [Densha](https://github.com/jun784/densha), a Next.js-like framework for Rust developers.
+
+## Features
+
+✨ **File-based Routing** - Create pages and API routes with simple file structure
+🎨 **Component-based Architecture** - Write components in Kotoba syntax
+⚡ **Fast Development** - Hot reload and instant feedback
+🔧 **Full-stack Ready** - Handle both frontend and backend in one place
+📦 **Zero Configuration** - Get started immediately with sensible defaults
+
+## Quick Start
+
+```bash
+# Start development server
+densha dev
+
+# Build for production
+densha build
+
+# Start production server
+densha start
+```
+
+## Project Structure
+
+```
+{}/
+├── app/                    # Page components (file-based routing)
+│   ├── page.kotoba        # Home page (/)
+│   ├── layout.kotoba      # Root layout component
+│   ├── globals.css        # Global styles
+│   └── about/
+│       └── page.kotoba    # About page (/about)
+├── api/                    # API routes (serverless functions)
+│   └── hello/
+│       └── route.kotoba   # API endpoint (/api/hello)
+├── public/                 # Static files (served at /)
+│   └── globals.css        # Additional global styles
+├── styles/                 # Component-specific styles
+└── densha.json             # Project configuration
+```
+
+## Writing Pages
+
+Create pages in the `app/` directory using Kotoba syntax:
+
+```javascript
+// app/page.kotoba - Home page
+export default function Home() {{
+    return (
+        <div className="container mx-auto py-8">
+            <h1 className="text-4xl font-bold mb-4">
+                Welcome to Densha! 🚀
+            </h1>
+            <p className="text-gray-600 mb-8">
+                This is your first Densha application.
+            </p>
+        </div>
+    );
+}}
+```
+
+## Creating API Routes
+
+Define serverless functions in the `api/` directory:
+
+```javascript
+// api/hello/route.kotoba
+export async function GET(request) {{
+    return {{
+        status: 200,
+        json: {{
+            message: "Hello from Densha API!",
+            timestamp: new Date().toISOString()
+        }}
+    }};
+}}
+
+export async function POST(request) {{
+    const body = await request.json();
+
+    return {{
+        status: 201,
+        json: {{
+            message: "Data received!",
+            data: body
+        }}
+    }};
+}}
+```
+
+## File-based Routing
+
+| File Path | Route | Example |
+|-----------|-------|---------|
+| `app/page.kotoba` | `/` | Home page |
+| `app/about/page.kotoba` | `/about` | About page |
+| `app/blog/[slug]/page.kotoba` | `/blog/:slug` | Dynamic route |
+| `api/users/route.kotoba` | `/api/users` | API endpoint |
+
+## Available Scripts
+
+- `densha dev` - Start development server with hot reload
+- `densha build` - Build application for production
+- `densha start` - Start production server
+- `densha export` - Export to static files
+- `densha init` - Create a new project
+
+## Learn More
+
+- [Documentation](https://densha.dev/docs)
+- [Examples](https://densha.dev/examples)
+
+Happy coding! 🎉
+"#, project_dir.file_name().unwrap().to_str().unwrap(), project_dir.file_name().unwrap().to_str().unwrap());
+
+    tokio::fs::write(project_dir.join("README.md"), readme_content).await?;
+
     // Create about page
     let about_content = r#"export default function About() {
     return (
@@ -902,7 +1025,7 @@ export async function GET(request) {
     return {
         status: 200,
         json: {
-            message: "Hello from Densha API!",
+        message: "Hello from Densha API!",
             method: request.method,
             timestamp: new Date().toISOString(),
             url: request.url
@@ -1094,7 +1217,7 @@ function testApi(endpoint) {
         })
         .catch(error => {
             document.getElementById('api-result').textContent = `Error: ${error.message}`;
-        });
+    });
 }"#;
 
     tokio::fs::write(project_dir.join("app/page.kotoba"), api_docs).await?;
@@ -1208,130 +1331,6 @@ body {
 }"#;
 
     tokio::fs::write(project_dir.join("public/globals.css"), css_content).await?;
-    Ok(())
-}
-
-    // Create README
-    let readme_content = format!(r#"# {} 🚀
-
-A modern web application built with [Densha](https://github.com/jun784/densha), a Next.js-like framework for Rust developers.
-
-## Features
-
-✨ **File-based Routing** - Create pages and API routes with simple file structure
-🎨 **Component-based Architecture** - Write components in Kotoba syntax
-⚡ **Fast Development** - Hot reload and instant feedback
-🔧 **Full-stack Ready** - Handle both frontend and backend in one place
-📦 **Zero Configuration** - Get started immediately with sensible defaults
-
-## Quick Start
-
-```bash
-# Start development server
-densha dev
-
-# Build for production
-densha build
-
-# Start production server
-densha start
-```
-
-## Project Structure
-
-```
-{}/
-├── app/                    # Page components (file-based routing)
-│   ├── page.kotoba        # Home page (/)
-│   ├── layout.kotoba      # Root layout component
-│   ├── globals.css        # Global styles
-│   └── about/
-│       └── page.kotoba    # About page (/about)
-├── api/                    # API routes (serverless functions)
-│   └── hello/
-│       └── route.kotoba   # API endpoint (/api/hello)
-├── public/                 # Static files (served at /)
-│   └── globals.css        # Additional global styles
-├── styles/                 # Component-specific styles
-└── densha.json             # Project configuration
-```
-
-## Writing Pages
-
-Create pages in the `app/` directory using Kotoba syntax:
-
-```javascript
-// app/page.kotoba - Home page
-export default function Home() {{
-    return (
-        <div className="container mx-auto py-8">
-            <h1 className="text-4xl font-bold mb-4">
-                Welcome to Densha! 🚀
-            </h1>
-            <p className="text-gray-600 mb-8">
-                This is your first Densha application.
-            </p>
-        </div>
-    );
-}}
-```
-
-## Creating API Routes
-
-Define serverless functions in the `api/` directory:
-
-```javascript
-// api/hello/route.kotoba
-export async function GET(request) {{
-    return {{
-        status: 200,
-        json: {{
-            message: "Hello from Densha API!",
-            timestamp: new Date().toISOString()
-        }}
-    }};
-}}
-
-export async function POST(request) {{
-    const body = await request.json();
-
-    return {{
-        status: 201,
-        json: {{
-            message: "Data received!",
-            data: body
-        }}
-    }};
-}}
-```
-
-## File-based Routing
-
-| File Path | Route | Example |
-|-----------|-------|---------|
-| `app/page.kotoba` | `/` | Home page |
-| `app/about/page.kotoba` | `/about` | About page |
-| `app/blog/[slug]/page.kotoba` | `/blog/:slug` | Dynamic route |
-| `api/users/route.kotoba` | `/api/users` | API endpoint |
-
-## Available Scripts
-
-- `densha dev` - Start development server with hot reload
-- `densha build` - Build application for production
-- `densha start` - Start production server
-- `densha export` - Export to static files
-- `densha init` - Create a new project
-
-## Learn More
-
-- [Documentation](https://densha.dev/docs)
-- [Examples](https://densha.dev/examples)
-
-Happy coding! 🎉
-"#, project_dir.file_name().unwrap().to_str().unwrap(), project_dir.file_name().unwrap().to_str().unwrap());
-
-    tokio::fs::write(project_dir.join("README.md"), readme_content).await?;
-
     Ok(())
 }
 

@@ -1,9 +1,23 @@
 [package]
 name = "densha"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "Next.js-like web application framework built with Kotoba"
 authors = ["Jun Kawasaki <jun784@example.com>"]
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+homepage = "https://github.com/jun784/densha"
+repository = "https://github.com/jun784/densha"
+keywords = ["web", "framework", "nextjs", "ssr", "rust"]
+categories = ["web-programming::http-server", "web-programming::framework"]
+exclude = [
+    "examples/**/*",
+    "target/**/*",
+    "*.rs.backup",
+    ".git/**/*",
+    ".github/**/*",
+    "docs/**/*",
+]
 
 [dependencies]
 serde = { version = "1.0", features = ["derive"] }
