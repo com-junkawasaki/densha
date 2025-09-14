@@ -70,30 +70,43 @@ my-app/
 
 ## Writing Pages
 
-Create pages in the `app/` directory using Kotoba syntax:
+Create pages in the `app/` directory using Kotoba DSL syntax:
 
-```javascript
-// app/page.kotoba - Home page
-export default function Home() {
-    return (
-        <div className="container mx-auto py-8">
-            <h1 className="text-4xl font-bold mb-4">
-                Welcome to Densha! 🚀
-            </h1>
-            <p className="text-gray-600 mb-8">
-                This is your first Densha application.
-            </p>
-        </div>
-    );
+```json
+// app/page.kotoba - Home page (DSL format)
+{
+  "metadata": {
+    "title": "Home - My Densha App",
+    "description": "Welcome to my Densha application"
+  },
+
+  "template": {
+    "type": "div",
+    "className": "container mx-auto py-8",
+    "children": [
+      {
+        "type": "h1",
+        "className": "text-4xl font-bold mb-4",
+        "children": ["Welcome to Densha! 🚀"]
+      },
+      {
+        "type": "p",
+        "className": "text-gray-600 mb-8",
+        "children": ["This is your first Densha application."]
+      }
+    ]
+  },
+
+  "script": "console.log('Home page loaded!');"
 }
 ```
 
 ## Creating API Routes
 
-Define serverless functions in the `api/` directory:
+Define serverless functions in the `api/` directory using JavaScript export syntax:
 
 ```javascript
-// api/hello/route.kotoba
+// api/hello/route.kotoba - API route (JavaScript format)
 export async function GET(request) {
     return {
         status: 200,
@@ -132,11 +145,19 @@ Densha validates your `.kotoba` files against JSON schemas to ensure they follow
 
 ### Supported Formats
 
-Densha supports `.kotoba` files using **Kotoba DSL** (Jsonnet-based):
+Densha automatically detects file type and applies appropriate validation:
 
-- **DSL Format**: Jsonnet-based DSL syntax that combines JSON-like structure with template features
-- **Parser**: Uses `kotoba-jsonnet` for parsing DSL content into structured data
-- **Schema Validation**: Validates parsed DSL against JSON schemas
+#### Page Templates (`app/` directory)
+- **Format**: Kotoba DSL (JSON-based)
+- **Schema**: `kotoba-dsl.schema.json`
+- **Structure**: `metadata`, `template`, `script` properties
+- **Parser**: Uses `kotoba-jsonnet` for advanced DSL parsing
+
+#### API Routes (`api/` directory)
+- **Format**: JavaScript export functions
+- **Schema**: `kotoba-api.schema.json`
+- **Structure**: `export async function METHOD(request)` syntax
+- **Validation**: Checks function signatures and return values
 
 ### Validation
 
@@ -147,16 +168,26 @@ Schema validation runs automatically during:
 
 Use `densha validate --strict` in CI/CD pipelines to fail builds on validation errors.
 
-### DSL Parser Features
+### Parser Features
 
-When the `dsl-parser` feature is enabled (default), Densha uses advanced Kotoba parsers for DSL validation:
+Densha uses different parsers for different file types:
 
-- **Jsonnet Integration**: DSL files are first attempted to be parsed as Jsonnet
-- **Custom DSL Parser**: Falls back to custom DSL parsing for HTML-like syntax
-- **Schema Validation**: Parsed content is validated against JSON schemas
+#### Page Templates (DSL Parser)
+When the `dsl-parser` feature is enabled (default), page templates use advanced parsing:
+
+- **Jsonnet Integration**: Templates are parsed using `kotoba-jsonnet`
+- **Custom DSL Parser**: Fallback parsing for HTML-like DSL syntax
+- **Schema Validation**: Parsed content validated against `kotoba-dsl.schema.json`
 - **Error Reporting**: Detailed parsing and validation errors
 
-The DSL parser supports syntax like:
+#### API Routes (JavaScript Parser)
+API routes use JavaScript syntax validation:
+
+- **Function Signature Validation**: Checks `export async function METHOD(request)` format
+- **Return Value Validation**: Ensures proper response structure with `status` property
+- **Schema Validation**: Validated against `kotoba-api.schema.json`
+
+DSL syntax example for templates:
 ```dsl
 metadata {
   title "My Page"
@@ -200,6 +231,7 @@ cargo build --no-default-features --features web-server
 - ビルド統合: 100% ✅
 - DSLサポート: 90% ✅ (基本パーサー実装済み)
 - 全拡張子対応: 67% ⚠️ (.kdlファイル未対応)
+- **Tauri統合例**: 100% ✅ (新実装)
 
 ## Available Scripts
 
@@ -392,6 +424,14 @@ Densha is built on top of:
 │   (HTML/CSS/JS) │    │   (IPC/Rust)   │    │   (Kotoba)      │
 └─────────────────┘    └─────────────────┘    └─────────────────┘
 ```
+
+## Examples
+
+Check out the [`examples/`](./examples/) directory for comprehensive examples:
+
+- **Hello World**: Basic Densha application with routing and API routes
+- **Tauri Integration**: Complete desktop application with Densha + Tauri v2
+- **More Examples Coming Soon**: Blog, E-commerce, Real-time applications
 
 ## Contributing
 

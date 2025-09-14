@@ -19,6 +19,29 @@ cd hello-world
 cargo run --bin densha -- dev --dir examples/hello-world
 ```
 
+### 🖥️ [Tauri Integration](./tauri-integration/)
+A complete desktop application example demonstrating:
+- Densha + Tauri v2 integration
+- IPC communication between frontend and backend
+- State management with shared data
+- File system access via Tauri plugins
+- Real-time updates and dynamic content
+- Modern web UI with responsive design
+
+**Quick Start:**
+```bash
+cd tauri-integration
+# Run the standalone Tauri application
+cargo tauri dev
+```
+
+**Features Demonstrated:**
+- Desktop application architecture
+- Frontend-backend communication patterns
+- Plugin system integration
+- State persistence and management
+- Cross-platform desktop deployment
+
 ### 📚 More Examples Coming Soon...
 
 We're planning to add more comprehensive examples including:

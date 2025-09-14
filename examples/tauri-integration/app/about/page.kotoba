@@ -1,0 +1,170 @@
+// Tauri Integration Example - About Page
+
+{
+  metadata: {
+    title: "About - Densha Tauri Example",
+    description: "Learn more about this Densha + Tauri integration"
+  },
+
+  template: {
+    type: "div",
+    className: "page-container",
+    children: [
+      {
+        type: "header",
+        className: "page-header",
+        children: [
+          {
+            type: "h1",
+            children: ["📖 About This Example"]
+          },
+          {
+            type: "p",
+            className: "page-description",
+            children: ["Understanding the Densha + Tauri integration architecture"]
+          }
+        ]
+      },
+
+      {
+        type: "div",
+        className: "content-sections",
+        children: [
+          {
+            type: "section",
+            className: "tech-section",
+            children: [
+              {
+                type: "h2",
+                children: ["🛠️ Technology Stack"]
+              },
+              {
+                type: "div",
+                className: "tech-grid",
+                children: [
+                  {
+                    type: "div",
+                    className: "tech-item",
+                    children: [
+                      {
+                        type: "h3",
+                        children: ["⚡ Densha"]
+                      },
+                      {
+                        type: "p",
+                        children: ["Next.js-like web framework built with Rust"]
+                      }
+                    ]
+                  },
+
+                  {
+                    type: "div",
+                    className: "tech-item",
+                    children: [
+                      {
+                        type: "h3",
+                        children: ["🦀 Tauri v2"]
+                      },
+                      {
+                        type: "p",
+                        children: ["Modern desktop application framework"]
+                      }
+                    ]
+                  },
+
+                  {
+                    type: "div",
+                    className: "tech-item",
+                    children: [
+                      {
+                        type: "h3",
+                        children: ["🌐 HTML/CSS/JS"]
+                      },
+                      {
+                        type: "p",
+                        children: ["Modern web technologies for UI"]
+                      }
+                    ]
+                  },
+
+                  {
+                    type: "div",
+                    className: "tech-item",
+                    children: [
+                      {
+                        type: "h3",
+                        children: ["🔄 IPC"]
+                      },
+                      {
+                        type: "p",
+                        children: ["Inter-process communication between frontend and backend"]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+
+          {
+            type: "section",
+            className: "features-section",
+            children: [
+              {
+                type: "h2",
+                children: ["✨ Key Features"]
+              },
+              {
+                type: "ul",
+                className: "features-list",
+                children: [
+                  {
+                    type: "li",
+                    children: ["State management between frontend and backend"]
+                  },
+                  {
+                    type: "li",
+                    children: ["IPC-based API communication"]
+                  },
+                  {
+                    type: "li",
+                    children: ["File system access through Tauri plugins"]
+                  },
+                  {
+                    type: "li",
+                    children: ["Real-time updates and dynamic content"]
+                  },
+                  {
+                    type: "li",
+                    children: ["Responsive web UI with modern styling"]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+
+      {
+        type: "div",
+        className: "back-link",
+        children: [
+          {
+            type: "a",
+            href: "/",
+            className: "back-button",
+            children: ["← Back to Home"]
+          }
+        ]
+      }
+    ]
+  },
+
+  script: {
+    type: "script",
+    content: |||
+      console.log('📖 About page loaded');
+      console.log('🔍 Exploring Densha + Tauri integration');
+    |||
+  }
+}

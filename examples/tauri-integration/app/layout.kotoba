@@ -1,0 +1,127 @@
+// Tauri Integration Example - Layout
+// This provides the common layout structure for all pages
+
+{
+  metadata: {
+    title: "Densha Tauri Example",
+    description: "Desktop application built with Densha + Tauri v2"
+  },
+
+  template: {
+    type: "html",
+    lang: "en",
+    children: [
+      {
+        type: "head",
+        children: [
+          {
+            type: "meta",
+            charset: "UTF-8"
+          },
+          {
+            type: "meta",
+            name: "viewport",
+            content: "width=device-width, initial-scale=1.0"
+          },
+          {
+            type: "title",
+            children: ["{{{title}}}"]
+          },
+          {
+            type: "meta",
+            name: "description",
+            content: "{{{description}}}"
+          },
+          {
+            type: "link",
+            rel: "stylesheet",
+            href: "/styles.css"
+          }
+        ]
+      },
+
+      {
+        type: "body",
+        children: [
+          {
+            type: "div",
+            id: "app",
+            children: [
+              {
+                type: "header",
+                className: "app-header",
+                children: [
+                  {
+                    type: "h1",
+                    children: ["🚀 Densha Tauri Example"]
+                  },
+                  {
+                    type: "p",
+                    className: "app-subtitle",
+                    children: ["Desktop application built with Densha + Tauri v2"]
+                  }
+                ]
+              },
+
+              {
+                type: "nav",
+                className: "app-nav",
+                children: [
+                  {
+                    type: "button",
+                    id: "home-btn",
+                    className: "nav-btn",
+                    children: ["Home"]
+                  },
+                  {
+                    type: "button",
+                    id: "about-btn",
+                    className: "nav-btn",
+                    children: ["About"]
+                  },
+                  {
+                    type: "button",
+                    id: "api-demo-btn",
+                    className: "nav-btn",
+                    children: ["API Demo"]
+                  }
+                ]
+              },
+
+              {
+                type: "main",
+                id: "main-content",
+                children: ["{{{children}}}"]
+              },
+
+              {
+                type: "footer",
+                className: "app-footer",
+                children: [
+                  {
+                    type: "p",
+                    children: ["Built with ❤️ using Densha and Tauri v2"]
+                  }
+                ]
+              }
+            ]
+          },
+
+          {
+            type: "script",
+            src: "/app.js"
+          }
+        ]
+      }
+    ]
+  },
+
+  script: {
+    type: "script",
+    content: |||
+      // Layout initialization script
+      console.log('🎨 Tauri Integration Example Layout loaded');
+      console.log('🔧 Layout provided by Densha framework');
+    |||
+  }
+}

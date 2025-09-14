@@ -1,0 +1,51 @@
+// API Route: /api/posts
+// This demonstrates posts/blog API routes in the Tauri integration example
+
+export async function GET(request) {
+    return {
+        status: 200,
+        json: {
+            message: "Posts API endpoint",
+            method: "GET",
+            description: "Get all posts from the Tauri backend",
+            endpoint: "/api/posts",
+            features: [
+                "Content management via IPC",
+                "Dynamic post creation and retrieval",
+                "Integration with Tauri's file system plugins"
+            ],
+            sample_posts: [
+                {
+                    id: "post_1",
+                    title: "Getting Started with Densha + Tauri",
+                    content: "Learn how to build desktop apps with Densha and Tauri",
+                    author: "Densha Team",
+                    created_at: "2024-01-01T00:00:00Z"
+                },
+                {
+                    id: "post_2",
+                    title: "IPC Communication Patterns",
+                    content: "Best practices for frontend-backend communication",
+                    author: "Tauri Team",
+                    created_at: "2024-01-02T00:00:00Z"
+                }
+            ]
+        }
+    };
+}
+
+export async function POST(request) {
+    const body = await request.json();
+
+    return {
+        status: 201,
+        json: {
+            message: "Post created successfully",
+            method: "POST",
+            description: "Create a new post via Tauri backend",
+            endpoint: "/api/posts",
+            received: body,
+            note: "In a real implementation, this would save to Tauri's managed state or file system"
+        }
+    };
+}

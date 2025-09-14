@@ -100,3 +100,4 @@ required-features = ["web-server"]
 name = "densha-tauri"
 path = "src-tauri/tauri_main.rs"
 required-features = ["tauri-app"]
+

@@ -1,0 +1,38 @@
+// API Route: /api/users
+// This demonstrates API routes in the Tauri integration example
+
+export async function GET(request) {
+    // This would normally call the Tauri backend via IPC
+    // For now, return mock data
+
+    return {
+        status: 200,
+        json: {
+            message: "Users API endpoint",
+            method: "GET",
+            description: "Get all users from the Tauri backend",
+            endpoint: "/api/users",
+            features: [
+                "IPC communication with Rust backend",
+                "State management integration",
+                "Real-time data synchronization"
+            ]
+        }
+    };
+}
+
+export async function POST(request) {
+    const body = await request.json();
+
+    return {
+        status: 201,
+        json: {
+            message: "User created successfully",
+            method: "POST",
+            description: "Create a new user via Tauri backend",
+            endpoint: "/api/users",
+            received: body,
+            note: "In a real implementation, this would persist data using Tauri's state management"
+        }
+    };
+}

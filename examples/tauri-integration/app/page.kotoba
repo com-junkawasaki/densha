@@ -1,0 +1,116 @@
+// Tauri Integration Example - Home Page
+// This demonstrates Densha + Tauri integration
+
+{
+  metadata: {
+    title: "Densha Tauri Example - Home",
+    description: "Desktop application built with Densha + Tauri v2"
+  },
+
+  template: {
+    type: "div",
+    className: "page-container",
+    children: [
+      {
+        type: "header",
+        className: "hero-section",
+        children: [
+          {
+            type: "h1",
+            children: ["🚀 Densha Tauri Integration"]
+          },
+          {
+            type: "p",
+            className: "hero-description",
+            children: ["A complete desktop application built with Densha web framework and Tauri v2"]
+          }
+        ]
+      },
+
+      {
+        type: "div",
+        className: "features-grid",
+        children: [
+          {
+            type: "div",
+            className: "feature-card",
+            children: [
+              {
+                type: "h3",
+                children: ["⚡ IPC Communication"]
+              },
+              {
+                type: "p",
+                children: ["Frontend communicates with Rust backend using Tauri's IPC system"]
+              }
+            ]
+          },
+
+          {
+            type: "div",
+            className: "feature-card",
+            children: [
+              {
+                type: "h3",
+                children: ["📱 State Management"]
+              },
+              {
+                type: "p",
+                children: ["Shared application state between frontend and backend"]
+              }
+            ]
+          },
+
+          {
+            type: "div",
+            className: "feature-card",
+            children: [
+              {
+                type: "h3",
+                children: ["📁 File System Access"]
+              },
+              {
+                type: "p",
+                children: ["Using Tauri's plugin system for file operations"]
+              }
+            ]
+          },
+
+          {
+            type: "div",
+            className: "feature-card",
+            children: [
+              {
+                type: "h3",
+                children: ["🔄 Real-time Updates"]
+              },
+              {
+                type: "p",
+                children: ["Dynamic content updates through IPC calls"]
+              }
+            ]
+          }
+        ]
+      },
+
+      {
+        type: "div",
+        className: "cta-section",
+        children: [
+          {
+            type: "p",
+            children: ["This example demonstrates the full integration between Densha's web framework and Tauri's desktop application capabilities."]
+          }
+        ]
+      }
+    ]
+  },
+
+  script: {
+    type: "script",
+    content: |||
+      console.log('🎉 Tauri Integration Example loaded!');
+      console.log('🚀 Built with Densha + Tauri v2');
+    |||
+  }
+}
