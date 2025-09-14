@@ -1,0 +1,18 @@
+{
+  "name": "densha",
+  "version": "0.1.2",
+  "description": "Next.js-like web framework built with Rust",
+  "scripts": {
+    "service:dev": "cargo run --bin densha -- dev --target service",
+    "system:dev": "cargo run --bin densha -- dev --target system",
+    "service:build": "cargo run --bin densha -- build --target service",
+    "system:build": "cargo run --bin densha -- build --target system",
+    "service:start": "cargo run --bin densha -- start",
+    "dev": "npm run service:dev",
+    "build": "npm run service:build",
+    "start": "npm run service:start"
+  },
+  "keywords": ["rust", "web-framework", "nextjs", "tauri", "desktop"],
+  "author": "Densha Team",
+  "license": "MIT"
+}

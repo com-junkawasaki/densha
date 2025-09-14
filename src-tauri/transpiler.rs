@@ -8,6 +8,7 @@
 
 use crate::error::DenshaError;
 use crate::Result;
+use kotoba_jsonnet::evaluate_to_json;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::Value as JsonValue;
@@ -222,26 +223,26 @@ impl KotobaTranspiler {
         Ok(html)
     }
 
-    /// Process Kotoba DSL content
+    /// Process Kotoba DSL content using kotoba-jsonnet
     async fn process_kotoba_dsl(&self, dsl: &str, data: &serde_json::Value) -> Result<String> {
-        let mut result = dsl.to_string();
+        // Convert Kotoba DSL to JSONnet format
+        let jsonnet_content = self.kotoba_dsl_to_jsonnet(dsl, data)?;
 
-        // Process component directives
-        result = self.process_component_directives(&result, data).await?;
-
-        // Process conditional directives
-        result = self.process_conditionals(&result, data)?;
-
-        // Process loops
-        result = self.process_loops(&result, data)?;
-
-        // Process data bindings
-        result = self.process_data_bindings(&result, data)?;
-
-        // Process includes
-        result = self.process_includes(&result).await?;
-
-        Ok(result)
+        // Evaluate using kotoba-jsonnet
+        match evaluate_to_json(&jsonnet_content) {
+            Ok(json_result) => {
+                // Parse the JSON result and convert to HTML
+                match serde_json::from_str::<JsonValue>(&json_result) {
+                    Ok(json_value) => self.json_to_html(&json_value),
+                    Err(e) => Err(Box::new(DenshaError::Template(format!(
+                        "JSON parsing failed: {}", e
+                    ))))
+                }
+            }
+            Err(e) => Err(Box::new(DenshaError::Template(format!(
+                "Kotoba DSL evaluation failed: {:?}", e
+            ))))
+        }
     }
 
     /// Process component directives like @button, @card, etc.
@@ -667,47 +668,30 @@ impl KotobaTranspiler {
         Ok(jsonnet)
     }
 
-    /// Process JSONnet DSL templates using external jsonnet command
+    /// Process JSONnet DSL templates using kotoba-kotobanet
     pub async fn process_jsonnet_template(&self, content: &str, data: Option<&serde_json::Value>) -> Result<String> {
-        use tokio::process::Command;
-
-        // Write content to a temporary file
-        let temp_file_path = std::env::temp_dir().join(format!("densha_template_{}.jsonnet", std::process::id()));
-        tokio::fs::write(&temp_file_path, content).await.map_err(|e| {
-            Box::new(DenshaError::Template(format!(
-                "Failed to write temporary JSONnet file: {}", e
-            )))
-        })?;
-
-        // Prepare jsonnet command
-        let mut cmd = Command::new("jsonnet");
-        cmd.arg(temp_file_path.to_str().unwrap());
-
-        // Execute jsonnet command
-        let output = cmd.output().await.map_err(|e| {
-            Box::new(DenshaError::Template(format!(
-                "Failed to execute jsonnet command: {}. Make sure jsonnet is installed.", e
-            )))
-        })?;
-
-        // Cleanup temp file
-        let _ = tokio::fs::remove_file(&temp_file_path).await;
-
-        if output.status.success() {
-            let result = String::from_utf8_lossy(&output.stdout).to_string();
-
-            // Parse the JSONnet result as JSON and convert to HTML
-            match serde_json::from_str::<JsonValue>(&result) {
-                Ok(json_value) => self.json_to_html(&json_value),
-                Err(e) => Err(Box::new(DenshaError::Template(format!(
-                    "JSONnet result parsing failed: {}", e
-                ))))
-            }
+        // Prepare the JSONnet content with data if provided
+        let jsonnet_content = if let Some(data_value) = data {
+            // Inject data as a variable in the JSONnet code
+            format!("local data = {};\n{}", serde_json::to_string(data_value).unwrap_or("{}".to_string()), content)
         } else {
-            let error_msg = String::from_utf8_lossy(&output.stderr).to_string();
-            Err(Box::new(DenshaError::Template(format!(
-                "JSONnet evaluation failed: {}", error_msg
-            ))))
+            content.to_string()
+        };
+
+        // Use kotoba-jsonnet to evaluate the JSONnet
+        match evaluate_to_json(&jsonnet_content) {
+            Ok(json_result) => {
+                // Parse the JSON result and convert to HTML
+                match serde_json::from_str::<JsonValue>(&json_result) {
+                    Ok(json_value) => return self.json_to_html(&json_value),
+                    Err(e) => return Err(Box::new(DenshaError::Template(format!(
+                        "JSON parsing failed: {}", e
+                    )))),
+                }
+            },
+            Err(e) => return Err(Box::new(DenshaError::Template(format!(
+                "Jsonnet evaluation failed: {:?}", e
+            )))),
         }
     }
 
