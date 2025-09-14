@@ -68,9 +68,10 @@ impl DenshaServer {
 
     /// Start the server
     pub async fn start(self) -> Result<()> {
-        let addr: SocketAddr = format!("{}:{}", self.config.server.host, self.config.server.port)
-            .parse()
-            .map_err(|e| DenshaError::Config(format!("Invalid address: {}", e)))?;
+        let addr_str = format!("{}:{}", self.config.server.host, self.config.server.port);
+        println!("🔍 Debug: Trying to parse address: {}", addr_str);
+        let addr: SocketAddr = addr_str.parse()
+            .map_err(|e| DenshaError::Config(format!("Invalid address: {} (tried to parse: {})", e, addr_str)))?;
 
         let server = Arc::new(self);
 

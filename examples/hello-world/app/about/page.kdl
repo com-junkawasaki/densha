@@ -1,0 +1,145 @@
+// About Page - Kotoba Template
+// This demonstrates nested routing in Densha
+
+metadata {
+    layout "layout"
+    title "About - Hello World"
+}
+
+template {
+    div class="max-w-4xl mx-auto" {
+        // Breadcrumb
+        nav class="mb-8" {
+            ol class="flex items-center space-x-2 text-sm text-gray-600" {
+                li { a href="/" class="hover:text-blue-600" { "Home" } }
+                li { span class="text-gray-400" { "/" } }
+                li class="text-gray-900 font-medium" { "About" }
+            }
+        }
+
+        // Hero Section
+        section class="text-center py-12" {
+            h1 class="text-4xl font-bold text-gray-900 mb-6" {
+                "About This Example"
+            }
+            p class="text-xl text-gray-600 max-w-2xl mx-auto" {
+                "This page demonstrates nested routing and page composition in Densha."
+            }
+        }
+
+        // Content Sections
+        div class="space-y-12" {
+            // What is Densha?
+            section {
+                h2 class="text-2xl font-bold text-gray-900 mb-4" {
+                    "What is Densha?"
+                }
+                p class="text-gray-700 mb-4" {
+                    "Densha is a modern web framework built with Rust, inspired by Next.js. "
+                    "It provides a developer-friendly experience with powerful features for "
+                    "building fast, scalable web applications."
+                }
+                p class="text-gray-700" {
+                    "The name 'Densha' (電車) means 'train' in Japanese, representing the "
+                    "fast and reliable nature of modern web applications."
+                }
+            }
+
+            // Key Features
+            section {
+                h2 class="text-2xl font-bold text-gray-900 mb-6" {
+                    "Key Features"
+                }
+
+                div class="grid grid-cols-1 md:grid-cols-2 gap-6" {
+                    div class="border border-gray-200 rounded-lg p-6" {
+                        h3 class="text-lg font-semibold text-gray-900 mb-2" {
+                            "🚀 File-based Routing"
+                        }
+                        p class="text-gray-600" {
+                            "Create routes by adding files to the pages directory, "
+                            "just like Next.js."
+                        }
+                    }
+
+                    div class="border border-gray-200 rounded-lg p-6" {
+                        h3 class="text-lg font-semibold text-gray-900 mb-2" {
+                            "⚡ Server-Side Rendering"
+                        }
+                        p class="text-gray-600" {
+                            "Automatic SSR for better performance and SEO."
+                        }
+                    }
+
+                    div class="border border-gray-200 rounded-lg p-6" {
+                        h3 class="text-lg font-semibold text-gray-900 mb-2" {
+                            "🔧 API Routes"
+                        }
+                        p class="text-gray-600" {
+                            "Build APIs with the same file-based approach."
+                        }
+                    }
+
+                    div class="border border-gray-200 rounded-lg p-6" {
+                        h3 class="text-lg font-semibold text-gray-900 mb-2" {
+                            "🎨 Modern UI"
+                        }
+                        p class="text-gray-600" {
+                            "Built-in support for modern UI frameworks and styling."
+                        }
+                    }
+                }
+            }
+
+            // Technology Stack
+            section {
+                h2 class="text-2xl font-bold text-gray-900 mb-6" {
+                    "Technology Stack"
+                }
+
+                div class="bg-gray-50 border border-gray-200 rounded-lg p-6" {
+                    div class="grid grid-cols-2 md:grid-cols-4 gap-4" {
+                        div class="text-center" {
+                            div class="text-2xl mb-2" { "🦀" }
+                            div class="font-medium text-gray-900" { "Rust" }
+                        }
+                        div class="text-center" {
+                            div class="text-2xl mb-2" { "🌐" }
+                            div class="font-medium text-gray-900" { "Hyper" }
+                        }
+                        div class="text-center" {
+                            div class="text-2xl mb-2" { "⚡" }
+                            div class="font-medium text-gray-900" { "Tokio" }
+                        }
+                        div class="text-center" {
+                            div class="text-2xl mb-2" { "📝" }
+                            div class="font-medium text-gray-900" { "Kotoba" }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Call to Action
+        section class="bg-blue-50 border border-blue-200 rounded-lg p-8 mt-12 text-center" {
+            h2 class="text-2xl font-bold text-gray-900 mb-4" {
+                "Ready to Build?"
+            }
+            p class="text-gray-700 mb-6" {
+                "Start building amazing web applications with Densha today."
+            }
+            div class="space-x-4" {
+                a href="/" class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors" {
+                    "Get Started"
+                }
+                a href="https://github.com/jun784/densha" class="border border-blue-600 text-blue-600 px-6 py-3 rounded-lg hover:bg-blue-50 transition-colors" {
+                    "View Source"
+                }
+            }
+        }
+    }
+
+    script {
+        console.log('📖 About page loaded!');
+    }
+}

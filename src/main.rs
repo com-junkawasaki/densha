@@ -34,10 +34,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 /// Run development server with hot reload
 async fn run_dev_server() -> anyhow::Result<()> {
-    println!("🔥 Starting development server...");
+    println!("🔥 Starting development server with Kotoba...");
 
-    let config = Config::default();
-    let server = Server::new(config).await.map_err(|e| anyhow::anyhow!("{}", e))?;
+    let (server, transpiler) = densha::init_with_kotoba().await.map_err(|e| anyhow::anyhow!("{}", e))?;
+
+    println!("📄 Loading Kotoba templates...");
+    println!("   Found {} templates", transpiler.templates().len());
 
     println!("📝 Watching for file changes...");
     println!("   App: ./app");

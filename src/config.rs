@@ -81,7 +81,7 @@ impl Default for Config {
 impl Default for ServerConfig {
     fn default() -> Self {
         Self {
-            host: "localhost".to_string(),
+            host: "127.0.0.1".to_string(),
             port: 3000,
             https: false,
             ssl_cert: None,
