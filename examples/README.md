@@ -47,10 +47,10 @@ All examples follow a consistent structure:
 ```
 example-name/
 ├── app/                    # Kotoba templates and layouts
-│   ├── layout.kdl         # Root layout template
-│   ├── page.kdl           # Homepage template
+│   ├── layout.kotoba         # Root layout template
+│   ├── page.kotoba           # Homepage template
 │   └── feature/
-│       └── page.kdl       # Feature-specific pages
+│       └── page.kotoba       # Feature-specific pages
 ├── api/                    # API routes (Rust modules)
 │   └── endpoint.rs        # API handlers
 ├── public/                # Static assets

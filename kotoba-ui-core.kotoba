@@ -1,4 +1,4 @@
-// Kotoba UI Core Rules - KDL (KDL Document Language) format
+// Kotoba UI Core Rules
 // This defines the core UI components and styling system for Densha
 
 // Base styling system (inspired by Tailwind CSS)

@@ -343,7 +343,7 @@ async fn execute_api_handler(_handler_code: &str, req: hyper::Request<hyper::Bod
 
 /// Handle page requests
 async fn handle_page_request(path: &str) -> Result<hyper::Response<hyper::Body>, std::convert::Infallible> {
-    // Try to find corresponding files in order: .jsonnet, .kotoba, .kdl
+    // Try to find corresponding files in order: .jsonnet, .kotoba, .kotoba
     let jsonnet_path = if path == "/" {
         "app/page.jsonnet"
     } else {
@@ -357,9 +357,9 @@ async fn handle_page_request(path: &str) -> Result<hyper::Response<hyper::Body>,
     };
 
     let kdl_path = if path == "/" {
-        "app/page.kdl"
+        "app/page.kotoba"
     } else {
-        &format!("app{}/page.kdl", path)
+        &format!("app{}/page.kotoba", path)
     };
 
     // Try JSONnet first

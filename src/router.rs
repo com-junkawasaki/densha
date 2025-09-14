@@ -87,7 +87,7 @@ impl Router {
 
                 self.walk_directory(&path, &route_type, &new_prefix, base_dir)?;
             } else if let Some(ext) = path.extension() {
-                if matches!(ext.to_str(), Some("rs") | Some("js") | Some("ts")) {
+                if matches!(ext.to_str(), Some("rs") | Some("js") | Some("ts") | Some("tsx")) {
                     self.register_route(&path, &route_type, prefix, base_dir)?;
                 }
             }
@@ -133,7 +133,7 @@ impl Router {
                 } else if stem.starts_with('[') && stem.ends_with(']') {
                     // [id].rs -> :id
                     let param = &stem[1..stem.len() - 1];
-                    route_path.push_str(&format!("/{}", param));
+                    route_path.push_str(&format!(":{}"));
                 } else {
                     route_path.push_str(&format!("/{}", stem));
                 }

@@ -4,7 +4,7 @@ This is a simple "Hello World" example demonstrating the basic usage of the Dens
 
 ## Features Demonstrated
 
-- ✅ **File-based Routing**: Pages are created as `.kdl` files in the `app/` directory
+- ✅ **File-based Routing**: Pages are created as `.kotoba` files in the `app/` directory
 - ✅ **Kotoba Templates**: Modern templating system with component support
 - ✅ **API Routes**: RESTful API endpoints created as Rust modules
 - ✅ **Layout System**: Shared layouts with nested routing
@@ -16,10 +16,10 @@ This is a simple "Hello World" example demonstrating the basic usage of the Dens
 ```
 examples/hello-world/
 ├── app/                    # Kotoba templates and layouts
-│   ├── layout.kdl         # Root layout template
-│   ├── page.kdl           # Homepage template
+│   ├── layout.kotoba         # Root layout template
+│   ├── page.kotoba           # Homepage template
 │   └── about/
-│       └── page.kdl       # About page template
+│       └── page.kotoba       # About page template
 ├── api/                    # API routes (Rust modules)
 │   └── hello.rs           # Hello API handler
 ├── public/                # Static assets
@@ -61,8 +61,8 @@ examples/hello-world/
 This example showcases several Kotoba template features:
 
 ### 1. Layout System
-```kdl
-// app/layout.kdl
+```kotoba
+// app/layout.kotoba
 metadata {
     title "Hello World - Densha"
     styles ["/globals.css"]
@@ -74,14 +74,14 @@ template {
 ```
 
 ### 2. Component Directives
-```kdl
+```kotoba
 // Using built-in components
 @button(label="Click me", variant="primary") {}
 @card { content }
 ```
 
 ### 3. Dynamic Content
-```kdl
+```kotoba
 // Data binding
 {{title}}
 {{description}}
@@ -93,7 +93,7 @@ template {
 ```
 
 ### 4. Loops
-```kdl
+```kotoba
 @each(items as item) {
     <li>{{item.name}}</li>
 }
@@ -153,7 +153,7 @@ This example uses Tailwind CSS for styling. The global styles are defined in `pu
 
 ## Development Workflow
 
-1. **Edit Templates**: Modify `.kdl` files in the `app/` directory
+1. **Edit Templates**: Modify `.kotoba` files in the `app/` directory
 2. **Update API**: Change Rust modules in the `api/` directory
 3. **Style Changes**: Edit `public/globals.css` for styling
 4. **Auto Reload**: The development server automatically reloads on changes
@@ -162,7 +162,7 @@ This example uses Tailwind CSS for styling. The global styles are defined in `pu
 
 After exploring this example, you can:
 
-1. **Create More Pages**: Add new `.kdl` files to the `app/` directory
+1. **Create More Pages**: Add new `.kotoba` files to the `app/` directory
 2. **Build Complex APIs**: Extend the API handlers with more functionality
 3. **Add Components**: Create reusable UI components
 4. **Database Integration**: Add database connections and data fetching

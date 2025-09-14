@@ -47,7 +47,7 @@ impl KotobaTranspiler {
         }
     }
 
-    /// Load a Kotoba template from file
+    /// Load a template from file (supports .tsx, .kotoba, .kotoba)
     pub async fn load_template(&mut self, path: &Path) -> Result<()> {
         let content = tokio::fs::read_to_string(path).await?;
         let name = path.file_stem()
@@ -55,9 +55,29 @@ impl KotobaTranspiler {
             .unwrap_or("unnamed")
             .to_string();
 
+        let extension = path.extension()
+            .and_then(|s| s.to_str())
+            .unwrap_or("");
+
+        let processed_content = match extension {
+            "tsx" => {
+                // TSX files are passed through without transformation
+                content
+            }
+            "kotoba" => {
+                // Convert Kotoba DSL to TSX
+                self.kotoba_to_tsx(&content)?
+            }
+            "kdl" => {
+                // Convert KDL format to TSX
+                self.kotoba_to_tsx(&content)?
+            }
+            _ => content, // fallback
+        };
+
         let template = KotobaTemplate {
             name: name.clone(),
-            content,
+            content: processed_content,
             metadata: TemplateMetadata {
                 layout: None,
                 styles: vec![],
@@ -89,9 +109,11 @@ impl KotobaTranspiler {
             if path.is_dir() {
                 // Recursively process subdirectories
                 Box::pin(self.load_templates_recursive(&path)).await?;
-            } else if path.extension().and_then(|s| s.to_str()) == Some("kdl") {
-                println!("📄 Loading template: {}", path.display());
-                self.load_template(&path).await?;
+            } else if let Some(ext) = path.extension().and_then(|s| s.to_str()) {
+                if matches!(ext, "kdl" | "tsx" | "kotoba") {
+                    println!("📄 Loading template: {}", path.display());
+                    self.load_template(&path).await?;
+                }
             }
         }
 
@@ -103,7 +125,22 @@ impl KotobaTranspiler {
         let template = self.templates.get(template_name)
             .ok_or_else(|| DenshaError::Runtime(format!("Template '{}' not found", template_name)))?;
 
-        let mut html = self.process_kotoba_dsl(&template.content, data).await?;
+        let extension = template.file_path.extension()
+            .and_then(|s| s.to_str())
+            .unwrap_or("");
+
+        let mut html = match extension {
+            "tsx" => {
+                // For TSX files, we need to render them as React components
+                // This would typically involve a React renderer or bundler
+                // For now, return the TSX content as-is or provide a placeholder
+                format!("<div id=\"root\">TSX Component: {}</div>", template_name)
+            }
+            _ => {
+                // For Kotoba/KDL templates, process the DSL
+                self.process_kotoba_dsl(&template.content, data).await?
+            }
+        };
 
         // Apply layout if specified
         if let Some(layout_name) = &template.metadata.layout {
@@ -199,6 +236,77 @@ impl KotobaTranspiler {
         }
 
         Ok(result)
+    }
+
+    /// Process component directives and convert to TSX format
+    fn process_component_directives_to_tsx(&self, content: &str) -> Result<String> {
+        let mut result = content.to_string();
+
+        // Button component: @button(label="Click me", variant="primary")
+        let button_regex = Regex::new(r"@button\(([^)]+)\)")?;
+        result = button_regex.replace_all(&result, |caps: &regex::Captures| {
+            let args = Self::parse_component_args(&caps[1]);
+            let default_label = "Button".to_string();
+            let default_variant = "primary".to_string();
+            let label = args.get("label").unwrap_or(&default_label);
+            let variant = args.get("variant").unwrap_or(&default_variant);
+            let size = args.get("size").unwrap_or(&"md".to_string());
+
+            format!("<button className=\"btn btn-{}\">{}</button>", variant, label)
+        }).to_string();
+
+        // Card component: @card(header="Title", content="Content")
+        let card_regex = Regex::new(r"@card\(([^)]+)\)")?;
+        result = card_regex.replace_all(&result, |caps: &regex::Captures| {
+            let args = Self::parse_component_args(&caps[1]);
+            let default_content = "".to_string();
+            let default_variant = "default".to_string();
+            let header = args.get("header");
+            let content = args.get("content").unwrap_or(&default_content);
+            let variant = args.get("variant").unwrap_or(&default_variant);
+
+            let mut tsx = format!("<div className=\"card card-{}\">", variant);
+            if let Some(h) = header {
+                tsx.push_str(&format!("<div className=\"card-header\"><h3>{}</h3></div>", h));
+            }
+            tsx.push_str(&format!("<div className=\"card-content\">{}</div></div>", content));
+            tsx
+        }).to_string();
+
+        // Container component: @container(size="lg")...@endcontainer
+        let container_regex = Regex::new(r"@container\(([^)]*)\)(.*?)@endcontainer")?;
+        result = container_regex.replace_all(&result, |caps: &regex::Captures| {
+            let args = Self::parse_component_args(&caps[1]);
+            let default_size = "lg".to_string();
+            let size = args.get("size").unwrap_or(&default_size);
+            let content = &caps[2];
+            format!("<div className=\"container container-{}\">{}</div>", size, content)
+        }).to_string();
+
+        // Heading components: @h1, @h2, etc.
+        for level in 1..=6 {
+            let heading_regex = Regex::new(&format!(r"@h{}(.*?)@endh{}", level, level))?;
+            result = heading_regex.replace_all(&result, |caps: &regex::Captures| {
+                let content = &caps[1];
+                format!("<h{} className=\"heading h{}\">{}</h{}>", level, level, content, level)
+            }).to_string();
+        }
+
+        Ok(result)
+    }
+
+    /// Convert JSONnet result to TSX format
+    fn jsonnet_to_tsx(&self, jsonnet_content: &str) -> Result<String> {
+        // This would need to execute jsonnet and convert the result to TSX
+        // For now, return a placeholder TSX component
+        Ok(format!(r#"export default function Component() {{
+    return (
+        <div className="container mx-auto py-8">
+            <h1 className="text-4xl font-bold mb-4">Generated Component</h1>
+            <p className="text-gray-600">Content from JSONnet: {}</p>
+        </div>
+    );
+}}"#, jsonnet_content.len()))
     }
 
     /// Process conditional directives
@@ -413,7 +521,7 @@ impl KotobaTranspiler {
     pub async fn process_kotoba_template(&self, content: &str, data: Option<&serde_json::Value>) -> Result<String> {
         // Kotoba DSL is JSONnet-based, so we can process it as JSONnet
         // Convert KDL-style Kotoba DSL to JSONnet format if needed
-        let jsonnet_content = self.kdl_to_jsonnet(content)?;
+        let jsonnet_content = self.kotoba_to_jsonnet(content)?;
         self.process_jsonnet_template(&jsonnet_content, data).await
     }
 
@@ -421,8 +529,30 @@ impl KotobaTranspiler {
     pub async fn process_kdl_template(&self, content: &str, data: Option<&serde_json::Value>) -> Result<String> {
         // KDL templates are also JSONnet-based in the latest Kotoba design
         // Convert KDL-style content to JSONnet format
-        let jsonnet_content = self.kdl_to_jsonnet(content)?;
+        let jsonnet_content = self.kotoba_to_jsonnet(content)?;
         self.process_jsonnet_template(&jsonnet_content, data).await
+    }
+
+    /// Convert Kotoba DSL to TSX format
+    fn kotoba_to_tsx(&self, kotoba_content: &str) -> Result<String> {
+        // Kotoba DSL is already JSX-like, but may contain component directives
+        // For now, process component directives and return as TSX
+        let mut tsx = kotoba_content.to_string();
+
+        // Process component directives like @button, @card, etc.
+        tsx = self.process_component_directives_to_tsx(&tsx)?;
+
+        // Process other Kotoba-specific syntax if needed
+        // For now, assume Kotoba DSL is mostly JSX-compatible
+
+        Ok(tsx)
+    }
+
+    /// Convert KDL-style DSL to TSX format
+    fn kdl_to_tsx(&self, kdl_content: &str) -> Result<String> {
+        // First convert KDL to JSON, then to TSX
+        let jsonnet = self.kotoba_to_jsonnet(kdl_content)?;
+        self.jsonnet_to_tsx(&jsonnet)
     }
 
     /// Convert KDL-style DSL to JSONnet format
@@ -670,7 +800,7 @@ impl TemplateBuilder {
             name: self.name,
             content: self.content,
             metadata: self.metadata,
-            file_path: std::path::PathBuf::from(format!("{}.kdl", name)),
+            file_path: std::path::PathBuf::from(format!("{}.kotoba", name)),
         }
     }
 }

@@ -53,8 +53,8 @@ impl KotobaWebServer {
             }
         }
 
-        // Create basic app/page.kdl if it doesn't exist
-        let page_path = "app/page.kdl";
+        // Create basic app/page.kotoba if it doesn't exist
+        let page_path = "app/page.kotoba";
         if !std::path::Path::new(page_path).exists() {
             println!("📄 Creating default page component: {}", page_path);
             let default_content = r#"// Default page component - Kotoba DSL
@@ -74,8 +74,8 @@ template {
             tokio::fs::write(page_path, default_content).await?;
         }
 
-        // Create basic layout.kdl if it doesn't exist
-        let layout_path = "app/layout.kdl";
+        // Create basic layout.kotoba if it doesn't exist
+        let layout_path = "app/layout.kotoba";
         if !std::path::Path::new(layout_path).exists() {
             println!("📄 Creating default layout component: {}", layout_path);
             let layout_content = r#"// Default layout component - Kotoba DSL
@@ -247,11 +247,11 @@ template {
 
                 /// Handle page requests
                 async fn handle_page_request(path: &str) -> std::result::Result<hyper::Response<hyper::Body>, Infallible> {
-        // Try to find corresponding .kdl file
+        // Try to find corresponding .kotoba file
         let kdl_path = if path == "/" {
-            "app/page.kdl"
+            "app/page.kotoba"
         } else {
-            &format!("app{}/page.kdl", path)
+            &format!("app{}/page.kotoba", path)
         };
 
         if std::path::Path::new(kdl_path).exists() {
