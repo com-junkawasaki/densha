@@ -65,8 +65,9 @@ tauri-plugin-dialog = { version = "2.0", optional = true }
 # Note: Using external jsonnet command for processing
 
 # Kotoba framework dependencies
-kotoba-jsonnet = { git = "https://github.com/jun784/kotoba", branch = "main", package = "kotoba-jsonnet" }
-kotoba2tsx = { git = "https://github.com/jun784/kotoba", branch = "main", package = "kotoba2tsx" }
+# Note: Densha now delegates template processing to Kotoba CLI
+# kotoba-jsonnet = { git = "https://github.com/jun784/kotoba", branch = "main", package = "kotoba-jsonnet" }
+# kotoba2tsx = { git = "https://github.com/jun784/kotoba", branch = "main", package = "kotoba2tsx" }
 # kotoba-kotobanet = { git = "https://github.com/jun784/kotoba", branch = "main", package = "kotoba-kotobanet" }
 
 [features]

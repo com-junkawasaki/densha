@@ -5,7 +5,6 @@
 
 use clap::{Parser, Subcommand};
 use densha::config::Config;
-use densha::transpiler::KotobaTranspiler;
 #[cfg(feature = "web-server")]
 use densha::server::Server;
 use std::path::PathBuf;
@@ -448,45 +447,42 @@ async fn process_kotoba_page(kotoba_path: &str) -> Result<hyper::Response<hyper:
     process_template_file(kotoba_path, "Kotoba").await
 }
 
-/// Generic template file processor
+/// Generic template file processor - delegates to Kotoba CLI
 async fn process_template_file(template_path: &str, template_type: &str) -> Result<hyper::Response<hyper::Body>, std::convert::Infallible> {
-    match tokio::fs::read_to_string(template_path).await {
-        Ok(content) => {
-            let transpiler = densha::transpiler::KotobaTranspiler::new();
+    // Delegate to Kotoba CLI for template processing
+    use std::process::Command;
 
-            let html_result: Result<String, Box<dyn std::error::Error + Send + Sync>> = match template_type {
-                "JSONnet" => transpiler.process_jsonnet_template(&content, None).await,
-                "Kotoba" => transpiler.process_kotoba_template(&content, None).await,
-                _ => Err(Box::new(densha::error::DenshaError::Template("Unknown template type".to_string()))),
-            };
+    let result = Command::new("kotoba")
+        .args(&["run", template_path])
+        .output();
 
-            match html_result {
-                Ok(html_content) => {
-                    // Parse the HTML content to separate head and body
-                    let (head_content, body_content) = parse_head_body(&html_content);
+    match result {
+        Ok(output) if output.status.success() => {
+            let html_content = String::from_utf8_lossy(&output.stdout);
 
-                    // Wrap the rendered content in a basic HTML structure
-                    let full_html = format!(r#"<!DOCTYPE html>
+            // Wrap the rendered content in a basic HTML structure
+            let full_html = format!(r#"<!DOCTYPE html>
 <html>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link href="/public/globals.css" rel="stylesheet">
-    {}
 </head>
 <body>
-    {}
+    <div id="kotoba-root">
+        {}
+    </div>
 </body>
-</html>"#, head_content, body_content);
+</html>"#, html_content);
 
-                    Ok(hyper::Response::builder()
-                        .status(hyper::StatusCode::OK)
-                        .header("content-type", "text/html")
-                        .body(hyper::Body::from(full_html))
-                        .unwrap())
-                }
-                Err(e) => {
-                    let error_html = format!(r#"<!DOCTYPE html>
+            Ok(hyper::Response::builder()
+                .status(hyper::StatusCode::OK)
+                .header("content-type", "text/html")
+                .body(hyper::Body::from(full_html))
+                .unwrap())
+        }
+        _ => {
+            let error_html = format!(r#"<!DOCTYPE html>
 <html>
 <head>
     <title>Error - Densha</title>
@@ -498,22 +494,20 @@ async fn process_template_file(template_path: &str, template_type: &str) -> Resu
     <div class="container mx-auto py-8">
         <div class="max-w-4xl mx-auto bg-white rounded-lg shadow-lg p-8 text-center">
             <h1 class="text-4xl font-bold text-red-600 mb-4">Template Error</h1>
-            <p class="text-gray-600">Failed to process {} template: {}</p>
+            <p class="text-gray-600">Failed to process {} template</p>
             <p class="text-sm text-gray-500 mt-4">File: {}</p>
+            <p class="text-sm text-gray-500 mt-2">Make sure Kotoba CLI is installed</p>
         </div>
     </div>
 </body>
-</html>"#, template_type, e, template_path);
+</html>"#, template_type, template_path);
 
-                    Ok(hyper::Response::builder()
-                        .status(hyper::StatusCode::INTERNAL_SERVER_ERROR)
-                        .header("content-type", "text/html")
-                        .body(hyper::Body::from(error_html))
-                        .unwrap())
-                }
-            }
+            Ok(hyper::Response::builder()
+                .status(hyper::StatusCode::INTERNAL_SERVER_ERROR)
+                .header("content-type", "text/html")
+                .body(hyper::Body::from(error_html))
+                .unwrap())
         }
-        Err(_) => not_found_response(),
     }
 }
 
@@ -608,16 +602,9 @@ async fn build_for_service(output: &str, verbose: bool) -> anyhow::Result<()> {
         println!("📁 Created output directory: {}", output_dir.display());
     }
 
-    // Initialize transpiler for build process
-    let transpiler = KotobaTranspiler::new();
-
-    if verbose {
-        println!("🔧 Initialized Kotoba transpiler");
-    }
-
-    // Build static pages
+    // Build static pages using Kotoba CLI
     println!("📄 Building pages...");
-    build_pages(&transpiler, &output_dir, verbose).await?;
+    build_pages(&output_dir, verbose).await?;
 
     // Copy public files
     println!("📦 Copying public files...");
@@ -655,16 +642,9 @@ async fn build_for_system(output: &str, verbose: bool) -> anyhow::Result<()> {
         println!("📁 Created output directory: {}", output_dir.display());
     }
 
-    // Initialize transpiler for build process
-    let transpiler = KotobaTranspiler::new();
-
-    if verbose {
-        println!("🔧 Initialized Kotoba transpiler");
-    }
-
-    // Build static pages
+    // Build static pages using Kotoba CLI
     println!("📄 Building pages...");
-    build_pages(&transpiler, &output_dir, verbose).await?;
+    build_pages(&output_dir, verbose).await?;
 
     // Copy public files
     println!("📦 Copying public files...");
@@ -726,8 +706,8 @@ async fn prepare_tauri_sources(output_dir: &PathBuf, verbose: bool) -> anyhow::R
     Ok(())
 }
 
-/// Build static pages from app directory
-async fn build_pages(transpiler: &KotobaTranspiler, output_dir: &PathBuf, verbose: bool) -> anyhow::Result<()> {
+/// Build static pages from app directory using Kotoba CLI
+async fn build_pages(output_dir: &PathBuf, verbose: bool) -> anyhow::Result<()> {
     use walkdir::WalkDir;
 
     let app_dir = PathBuf::from("app");
@@ -749,48 +729,48 @@ async fn build_pages(transpiler: &KotobaTranspiler, output_dir: &PathBuf, verbos
                 }
 
                 // Read and process the template
-                match tokio::fs::read_to_string(path).await {
-                    Ok(content) => {
-                        let html_result = match extension.to_str() {
-                            Some("kotoba") => transpiler.process_kotoba_template(&content, None).await,
-                            Some("jsonnet") => transpiler.process_jsonnet_template(&content, None).await,
-                            _ => continue,
+                // Use Kotoba CLI to process the file
+                use std::process::Command;
+
+                let output_result = Command::new("kotoba")
+                    .args(&["run", &path.to_string_lossy()])
+                    .output();
+
+                match output_result {
+                    Ok(output) if output.status.success() => {
+                        let html_content = String::from_utf8_lossy(&output.stdout);
+
+                        // Determine output path
+                        let output_path = if relative_path.file_stem().unwrap_or_default() == "page" {
+                            // This is a page component
+                            let parent = relative_path.parent().unwrap_or_else(|| std::path::Path::new(""));
+                            if parent == std::path::Path::new("") {
+                                output_dir.join("index.html")
+                            } else {
+                                output_dir.join(parent).join("index.html")
+                            }
+                        } else {
+                            // This is a component, skip for now
+                            continue;
                         };
 
-                        match html_result {
-                            Ok(html) => {
-                                // Determine output path
-                                let output_path = if relative_path.file_stem().unwrap_or_default() == "page" {
-                                    // This is a page component
-                                    let parent = relative_path.parent().unwrap_or_else(|| std::path::Path::new(""));
-                                    if parent == std::path::Path::new("") {
-                                        output_dir.join("index.html")
-                                    } else {
-                                        output_dir.join(parent).join("index.html")
-                                    }
-                                } else {
-                                    // This is a component, skip for now
-                                    continue;
-                                };
+                        // Create directory if it doesn't exist
+                        if let Some(parent) = output_path.parent() {
+                            std::fs::create_dir_all(parent)?;
+                        }
 
-                                // Create directory if it doesn't exist
-                                if let Some(parent) = output_path.parent() {
-                                    std::fs::create_dir_all(parent)?;
-                                }
-
-                                // Write HTML file
-                                tokio::fs::write(&output_path, html).await?;
-                                if verbose {
-                                    println!("✅ Generated: {}", output_path.strip_prefix(output_dir)?.display());
-                                }
-                            }
-                            Err(e) => {
-                                println!("❌ Failed to process {}: {}", relative_path.display(), e);
-                            }
+                        // Write HTML file
+                        tokio::fs::write(&output_path, html_content.as_bytes()).await?;
+                        if verbose {
+                            println!("✅ Generated: {}", output_path.strip_prefix(output_dir)?.display());
                         }
                     }
+                    Ok(output) => {
+                        let stderr = String::from_utf8_lossy(&output.stderr);
+                        println!("❌ Failed to process {}: {}", relative_path.display(), stderr);
+                    }
                     Err(e) => {
-                        println!("❌ Failed to read {}: {}", path.display(), e);
+                        println!("❌ Failed to run kotoba CLI on {}: {}", path.display(), e);
                     }
                 }
             }

@@ -6,7 +6,7 @@ use crate::middleware::{MiddlewareChain, CorsMiddleware, LoggerMiddleware};
 use crate::router::{Router, RouteType};
 use crate::ssr::SSREngine;
 use crate::static_files::StaticFileHandler;
-use crate::transpiler::KotobaTranspiler;
+// use crate::transpiler::KotobaTranspiler; // Removed - now delegates to Kotoba CLI
 use crate::Result;
 use hyper::service::{make_service_fn, service_fn};
 use hyper::{Body, Request, Response, Server as HyperServer, StatusCode};
@@ -26,31 +26,12 @@ pub struct DenshaServer {
     static_handler: StaticFileHandler,
     /// Middleware chain
     middleware_chain: MiddlewareChain,
-    /// Kotoba transpiler for processing templates
-    transpiler: Option<KotobaTranspiler>,
+    // Note: Template processing now delegated to Kotoba CLI
 }
 
 impl DenshaServer {
     /// Create a new server with configuration
     pub async fn new(config: Config) -> Result<Self> {
-        Self::new_with_transpiler(config, None).await
-    }
-
-    /// Create a new server synchronously for testing
-    #[cfg(test)]
-    pub fn new_sync(config: Config) -> Result<Self> {
-        Ok(Self {
-            config,
-            router: Router::new(),
-            ssr_engine: SSREngine::new(),
-            static_handler: StaticFileHandler::new(std::path::PathBuf::from("public")),
-            middleware_chain: MiddlewareChain::new(),
-            transpiler: None,
-        })
-    }
-
-    /// Create a new server with Kotoba transpiler
-    pub async fn new_with_transpiler(config: Config, transpiler: Option<KotobaTranspiler>) -> Result<Self> {
         let mut router = Router::new();
         let mut ssr_engine = SSREngine::new();
 
@@ -66,9 +47,7 @@ impl DenshaServer {
             .with_prefix("".to_string()); // Serve files directly from root
 
         // Create default middleware chain
-        let middleware_chain = MiddlewareChain::new()
-            .add(LoggerMiddleware::new())
-            .add(CorsMiddleware::new());
+        let middleware_chain = MiddlewareChain::new();
 
         Ok(Self {
             config,
@@ -76,9 +55,21 @@ impl DenshaServer {
             ssr_engine,
             static_handler,
             middleware_chain,
-            transpiler,
         })
     }
+
+    /// Create a new server synchronously for testing
+    #[cfg(test)]
+    pub fn new_sync(config: Config) -> Result<Self> {
+        Ok(Self {
+            config,
+            router: Router::new(),
+            ssr_engine: SSREngine::new(),
+            static_handler: StaticFileHandler::new(std::path::PathBuf::from("public")),
+            middleware_chain: MiddlewareChain::new(),
+        })
+    }
+
 
     /// Start the server
     pub async fn start(self) -> Result<()> {

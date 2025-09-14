@@ -3,15 +3,12 @@
   "build": {
     "beforeBuildCommand": "",
     "beforeDevCommand": "",
-    "frontendDist": "../src"
+    "frontendDist": "./src"
   },
   "bundle": {
     "active": true,
     "category": "DeveloperTool",
     "copyright": "Copyright © 2024 Jun Kawasaki. All rights reserved.",
-    "deb": {
-      "depends": []
-    },
     "externalBin": [],
     "icon": [
       "icons/32x32.png",
@@ -20,7 +17,6 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "identifier": "com.junkawasaki.densha",
     "longDescription": "Next.js-like web application framework built with Rust and running as a desktop application using Tauri v2.",
     "macOS": {
       "entitlements": null,
@@ -38,7 +34,6 @@
       "timestampUrl": ""
     }
   },
-  "identifier": "com.junkawasaki.densha",
   "plugins": {
     "shell": {
       "open": true
@@ -64,5 +59,6 @@
     }
   },
   "productName": "Densha",
-  "version": "0.1.2"
+  "version": "0.1.2",
+  "identifier": "com.junkawasaki.densha"
 }

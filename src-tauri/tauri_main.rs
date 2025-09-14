@@ -8,8 +8,7 @@
     windows_subsystem = "windows"
 )]
 
-use crate::config::Config;
-use crate::transpiler::KotobaTranspiler;
+use densha::config::Config;
 use tauri::{App, Context};
 
 // Commands for IPC communication
@@ -17,9 +16,7 @@ use tauri::{App, Context};
 async fn get_page_content(page_path: String) -> Result<String, String> {
     println!("📄 Requesting page content for: {}", page_path);
 
-    let transpiler = KotobaTranspiler::new();
-
-    // Try to find and process the page
+    // Try to find and process the page using Kotoba CLI
     let content_path = if page_path == "/" {
         "app/page.kotoba".to_string()
     } else {
@@ -27,12 +24,22 @@ async fn get_page_content(page_path: String) -> Result<String, String> {
     };
 
     match tokio::fs::read_to_string(&content_path).await {
-        Ok(content) => {
-            match transpiler.process_kotoba_template(&content, None).await {
-                Ok(html) => Ok(html),
-                Err(e) => {
-                    println!("❌ Failed to process template: {}", e);
-                    Err(format!("Failed to process template: {}", e))
+        Ok(_) => {
+            // Delegate to Kotoba CLI for template processing
+            use std::process::Command;
+
+            let result = Command::new("kotoba")
+                .args(&["run", &content_path])
+                .output();
+
+            match result {
+                Ok(output) if output.status.success() => {
+                    let html_content = String::from_utf8_lossy(&output.stdout);
+                    Ok(html_content.to_string())
+                }
+                _ => {
+                    println!("❌ Failed to process template with Kotoba CLI");
+                    Err("Failed to process template".to_string())
                 }
             }
         }

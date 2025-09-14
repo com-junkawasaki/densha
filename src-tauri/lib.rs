@@ -12,7 +12,7 @@ pub mod middleware;
 pub mod static_files;
 pub mod error;
 pub mod ui;
-pub mod transpiler;
+// pub mod transpiler; // Removed - now delegates to Kotoba CLI
 
 #[cfg(feature = "web-server")]
 pub mod server;
@@ -25,7 +25,7 @@ pub use ssr::SSREngine;
 pub use middleware::{Middleware, MiddlewareChain};
 pub use static_files::StaticFileHandler;
 pub use ui::*;
-pub use transpiler::KotobaTranspiler;
+// pub use transpiler::KotobaTranspiler; // Removed - now delegates to Kotoba CLI
 
 /// Kotoba Web Server - Following Kotoba's component-based architecture
 /// This implementation provides a bridge between Densha and Kotoba patterns
@@ -149,7 +149,7 @@ template {
 
         for entry in WalkDir::new("app").into_iter().filter_map(|e| e.ok()) {
             let path = entry.path();
-            if path.extension().and_then(|s| s.to_str()) == Some("kdl") {
+            if path.extension().and_then(|s| s.to_str()) == Some("kotoba") {
                 println!("  📄 Found page component: {}", path.display());
             }
         }
@@ -253,13 +253,13 @@ template {
                 /// Handle page requests
                 async fn handle_page_request(path: &str) -> std::result::Result<hyper::Response<hyper::Body>, Infallible> {
         // Try to find corresponding .kotoba file
-        let kdl_path = if path == "/" {
+        let kotoba_path = if path == "/" {
             "app/page.kotoba"
         } else {
             &format!("app{}/page.kotoba", path)
         };
 
-        if std::path::Path::new(kdl_path).exists() {
+        if std::path::Path::new(kotoba_path).exists() {
             // For now, return a simple HTML response indicating Kotoba component
             let html = format!(r#"<!DOCTYPE html>
 <html>
@@ -294,7 +294,7 @@ template {
         </div>
     </div>
 </body>
-</html>"#, path, kdl_path);
+</html>"#, path, kotoba_path);
 
             Ok(hyper::Response::builder()
                 .status(hyper::StatusCode::OK)
@@ -354,23 +354,5 @@ pub async fn init_with_config(config: Config) -> Result<Server> {
     Server::new(config).await
 }
 
-/// Initialize Densha with Kotoba transpiler
-#[cfg(feature = "web-server")]
-pub async fn init_with_kotoba() -> Result<(Server, KotobaTranspiler)> {
-    let config = Config::default();
-    let mut transpiler = KotobaTranspiler::new();
-
-    println!("🔧 Initializing Kotoba transpiler...");
-    println!("📂 Loading templates from: app/");
-
-    // Load Kotoba templates from app directory
-    match transpiler.load_templates_from_dir(std::path::Path::new("app")).await {
-        Ok(_) => println!("✅ Templates loaded successfully"),
-        Err(e) => println!("❌ Failed to load templates: {}", e),
-    }
-
-    println!("📊 Template count: {}", transpiler.templates().len());
-
-    let server = Server::new_with_transpiler(config, Some(transpiler)).await?;
-    Ok((server, KotobaTranspiler::new()))
-}
+// Note: Transpiler functionality is now delegated to Kotoba CLI
+// Use kotoba run <file> for template processing
