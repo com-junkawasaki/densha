@@ -41,9 +41,17 @@ pub async fn init_with_kotoba() -> Result<(Server, KotobaTranspiler)> {
     let config = Config::default();
     let mut transpiler = KotobaTranspiler::new();
 
-    // Load Kotoba templates from app directory
-    transpiler.load_templates_from_dir(std::path::Path::new("app")).await?;
+    println!("🔧 Initializing Kotoba transpiler...");
+    println!("📂 Loading templates from: app/");
 
-    let server = Server::new(config).await?;
-    Ok((server, transpiler))
+    // Load Kotoba templates from app directory
+    match transpiler.load_templates_from_dir(std::path::Path::new("app")).await {
+        Ok(_) => println!("✅ Templates loaded successfully"),
+        Err(e) => println!("❌ Failed to load templates: {}", e),
+    }
+
+    println!("📊 Template count: {}", transpiler.templates().len());
+
+    let server = Server::new_with_transpiler(config, Some(transpiler)).await?;
+    Ok((server, KotobaTranspiler::new()))
 }

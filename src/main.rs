@@ -41,6 +41,11 @@ async fn run_dev_server() -> anyhow::Result<()> {
     println!("📄 Loading Kotoba templates...");
     println!("   Found {} templates", transpiler.templates().len());
 
+    // Debug: Show loaded templates
+    for (name, template) in transpiler.templates() {
+        println!("   📝 Template: {} -> {} ({} chars)", name, template.file_path.display(), template.content.len());
+    }
+
     println!("📝 Watching for file changes...");
     println!("   App: ./app");
     println!("   Pages: ./pages");

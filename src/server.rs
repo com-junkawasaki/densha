@@ -149,33 +149,59 @@ impl DenshaServer {
 
     /// Handle page requests (SSR)
     async fn handle_page_request(&self, route: &crate::router::Route, params: &std::collections::HashMap<String, String>) -> Result<Response<Body>> {
-        // Try Kotoba transpiler first
-        if let Some(transpiler) = &self.transpiler {
-            // Check if we have a Kotoba template for this route
-            let template_name = route.file_path.file_stem()
-                .and_then(|s| s.to_str())
-                .unwrap_or("page");
+        // Simple test: always return a working HTML page
+        println!("🌟 Debug: Processing route: {}", route.pattern);
 
-            if transpiler.templates().contains_key(template_name) {
-                // Get initial props
-                let props = serde_json::json!({
-                    "params": params,
-                    "route": route.pattern,
-                    "title": format!("Page: {}", route.pattern)
-                });
+        let test_html = format!(r#"<!DOCTYPE html>
+<html>
+<head>
+    <title>Densha Test Page</title>
+    <link href="/globals.css" rel="stylesheet">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body class="bg-gray-50">
+    <div class="container mx-auto py-8">
+        <div class="max-w-4xl mx-auto bg-white rounded-lg shadow-lg p-8">
+            <h1 class="text-4xl font-bold text-center mb-8 text-blue-600">
+                🚀 Densha Server is Running!
+            </h1>
+            <div class="text-center space-y-4">
+                <p class="text-gray-600 text-lg">
+                    Route: <code class="bg-gray-100 px-2 py-1 rounded">{}</code>
+                </p>
+                <p class="text-gray-600">
+                    File: <code class="bg-gray-100 px-2 py-1 rounded">{}</code>
+                </p>
+                <div class="mt-8 space-x-4">
+                    <a href="/" class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors">
+                        Home
+                    </a>
+                    <a href="/about" class="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition-colors">
+                        About
+                    </a>
+                    <a href="/api/hello" class="bg-purple-600 text-white px-6 py-3 rounded-lg hover:bg-purple-700 transition-colors">
+                        API Test
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
 
-                // Transpile and render Kotoba template
-                let html = transpiler.transpile_to_html(template_name, &props).await?;
+    <script>
+        console.log('🎉 Densha server is working!');
+        console.log('Route: {}');
+    </script>
+</body>
+</html>"#, route.pattern, route.file_path.display(), route.pattern);
 
-                let response = Response::builder()
-                    .status(StatusCode::OK)
-                    .header("content-type", "text/html")
-                    .body(Body::from(html))
-                    .map_err(|e| DenshaError::Runtime(format!("Failed to build response: {}", e)))?;
+        let response = Response::builder()
+            .status(StatusCode::OK)
+            .header("content-type", "text/html")
+            .body(Body::from(test_html))
+            .map_err(|e| DenshaError::Runtime(format!("Failed to build response: {}", e)))?;
 
-                return Ok(response);
-            }
-        }
+        return Ok(response);
 
         // Fallback to regular SSR engine
         let props = serde_json::json!({

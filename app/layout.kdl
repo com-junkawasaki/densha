@@ -1,165 +1,61 @@
-// Kotoba Layout Template - Root Layout for Densha App
-// This defines the main HTML structure and navigation
+// Hello World App Layout - Kotoba Template
+// This is the root layout for the hello world example
 
 metadata {
-    title "Densha App"
-    description "Next.js-like web application framework built with Rust"
+    title "Hello World - Densha"
+    description "A simple hello world example using Densha web framework"
     styles [
-        "/app/globals.css"
-        "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
-    ]
-    scripts [
-        "/app/main.js"
+        "/globals.css"
     ]
 }
 
 template {
-    html lang="ja" {
+    html lang="en" {
         head {
             meta charset="UTF-8"
             meta name="viewport" content="width=device-width, initial-scale=1.0"
-            title "{{title | default(value='Densha App')}}"
-            meta name="description" content="{{description | default(value='Next.js-like web application framework built with Rust')}}"
-
-            // Favicon
-            link rel="icon" href="/favicon.ico" sizes="any"
-            link rel="icon" href="/icon.svg" type="image/svg+xml"
-            link rel="apple-touch-icon" href="/apple-touch-icon.png"
+            title "{{title}}"
+            meta name="description" content="{{description}}"
 
             // Styles
             @each(styles as style) {
-                @if(style | starts_with("http")) {
-                    link rel="stylesheet" href="{{style}}"
-                } @endif
-                @unless(style | starts_with("http")) {
-                    link rel="stylesheet" href="{{style}}"
-                } @endunless
+                link rel="stylesheet" href="{{style}}"
             }
         }
 
-        body class="min-h-screen bg-gray-50" {
-            // Navigation
-            nav class="bg-white shadow-sm border-b border-gray-200" {
-                div class="container" {
-                    div class="flex justify-between items-center h-16" {
-                        // Logo
-                        div class="flex items-center" {
-                            a href="/" class="text-xl font-bold text-primary-600 hover:text-primary-700 transition-colors" {
-                                "🚄 Densha"
-                            }
-                        }
-
-                        // Navigation Links
-                        div class="hidden md:flex items-center space-x-8" {
-                            a href="/" class="text-gray-600 hover:text-gray-900 transition-colors" { "ホーム" }
-                            a href="/about" class="text-gray-600 hover:text-gray-900 transition-colors" { "概要" }
-                            a href="/docs" class="text-gray-600 hover:text-gray-900 transition-colors" { "ドキュメント" }
-                            a href="/blog" class="text-gray-600 hover:text-gray-900 transition-colors" { "ブログ" }
-                            a href="/dashboard" class="text-gray-600 hover:text-gray-900 transition-colors" { "ダッシュボード" }
-                        }
-
-                        // Mobile menu button
-                        button type="button" class="md:hidden text-gray-400 hover:text-gray-600" id="mobile-menu-button" {
-                            svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" {
-                                path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"
-                            }
-                        }
-                    }
-
-                    // Mobile Navigation
-                    div class="md:hidden hidden" id="mobile-menu" {
-                        div class="px-2 pt-2 pb-3 space-y-1 bg-white border-t border-gray-200" {
-                            a href="/" class="block px-3 py-2 text-gray-600 hover:text-gray-900" { "ホーム" }
-                            a href="/about" class="block px-3 py-2 text-gray-600 hover:text-gray-900" { "概要" }
-                            a href="/docs" class="block px-3 py-2 text-gray-600 hover:text-gray-900" { "ドキュメント" }
-                            a href="/blog" class="block px-3 py-2 text-gray-600 hover:text-gray-900" { "ブログ" }
-                            a href="/dashboard" class="block px-3 py-2 text-gray-600 hover:text-gray-900" { "ダッシュボード" }
+        body class="min-h-screen bg-gray-50 font-sans" {
+            // Header
+            header class="bg-white shadow-sm" {
+                nav class="container mx-auto px-4 py-6" {
+                    div class="flex items-center justify-between" {
+                        h1 class="text-2xl font-bold text-gray-900" { "🚀 Hello Densha" }
+                        div class="space-x-4" {
+                            a href="/" class="text-blue-600 hover:text-blue-800" { "Home" }
+                            a href="/about" class="text-blue-600 hover:text-blue-800" { "About" }
+                            a href="/api/hello" class="text-blue-600 hover:text-blue-800" { "API" }
                         }
                     }
                 }
             }
 
             // Main Content
-            main class="flex-1" {
+            main class="container mx-auto px-4 py-8" {
                 {{{children}}}
             }
 
             // Footer
-            footer class="bg-white border-t border-gray-200 mt-auto" {
-                div class="container py-8" {
-                    div class="grid grid-cols-1 md:grid-cols-4 gap-8" {
-                        // Brand
-                        div class="col-span-1 md:col-span-2" {
-                            div class="text-xl font-bold text-primary-600 mb-4" { "🚄 Densha" }
-                            p class="text-gray-600 mb-4" {
-                                "Next.js-like web application framework built with Rust. "
-                                "High-performance, type-safe, and developer-friendly."
-                            }
-                            div class="flex space-x-4" {
-                                a href="#" class="text-gray-400 hover:text-gray-600" {
-                                    svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" {
-                                        path d="M24 4.557c-.883.392-1.832.656-2.828.775 1.017-.609 1.798-1.574 2.165-2.724-.951.564-2.005.974-3.127 1.195-.897-.957-2.178-1.555-3.594-1.555-3.179 0-5.515 2.966-4.797 6.045-4.091-.205-7.719-2.165-10.148-5.144-1.29 2.213-.669 5.108 1.523 6.574-.806-.026-1.566-.247-2.229-.616-.054 2.281 1.581 4.415 3.949 4.89-.693.188-1.452.232-2.224.084.626 1.956 2.444 3.379 4.6 3.419-2.07 1.623-4.678 2.348-7.29 2.04 2.179 1.397 4.768 2.212 7.548 2.212 9.142 0 14.307-7.721 13.995-14.646.962-.695 1.797-1.562 2.457-2.549z"
-                                    }
-                                }
-                                a href="#" class="text-gray-400 hover:text-gray-600" {
-                                    svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" {
-                                        path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"
-                                    }
-                                }
-                            }
-                        }
-
-                        // Links
-                        div {
-                            h3 class="font-semibold text-gray-900 mb-4" { "製品" }
-                            ul class="space-y-2 text-gray-600" {
-                                li { a href="/features" class="hover:text-gray-900" { "機能" } }
-                                li { a href="/pricing" class="hover:text-gray-900" { "料金" } }
-                                li { a href="/integrations" class="hover:text-gray-900" { "連携" } }
-                            }
-                        }
-
-                        // Support
-                        div {
-                            h3 class="font-semibold text-gray-900 mb-4" { "サポート" }
-                            ul class="space-y-2 text-gray-600" {
-                                li { a href="/docs" class="hover:text-gray-900" { "ドキュメント" } }
-                                li { a href="/help" class="hover:text-gray-900" { "ヘルプ" } }
-                                li { a href="/contact" class="hover:text-gray-900" { "お問い合わせ" } }
-                            }
-                        }
-                    }
-
-                    div class="border-t border-gray-200 mt-8 pt-8 text-center text-gray-600" {
-                        p { "© 2025 Densha Framework. All rights reserved." }
+            footer class="bg-gray-800 text-white mt-12" {
+                div class="container mx-auto px-4 py-8" {
+                    div class="text-center" {
+                        p { "Built with " span class="text-blue-400" { "Densha" } " Web Framework" }
+                        p class="text-gray-400 text-sm mt-2" { "© 2025 Densha Framework" }
                     }
                 }
             }
 
             // Scripts
-            @each(scripts as script) {
-                script src="{{script}}" { }
-            }
-
             script {
-                // Mobile menu toggle
-                const mobileMenuButton = document.getElementById('mobile-menu-button');
-                const mobileMenu = document.getElementById('mobile-menu');
-
-                if (mobileMenuButton && mobileMenu) {
-                    mobileMenuButton.addEventListener('click', () => {
-                        mobileMenu.classList.toggle('hidden');
-                    });
-                }
-
-                // Close mobile menu when clicking outside
-                document.addEventListener('click', (e) => {
-                    if (!mobileMenuButton?.contains(e.target) && !mobileMenu?.contains(e.target)) {
-                        mobileMenu?.classList.add('hidden');
-                    }
-                });
-
-                console.log('🚄 Densha layout loaded');
+                console.log('🚀 Hello World app loaded with Densha!');
             }
         }
     }

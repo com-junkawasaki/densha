@@ -16,6 +16,7 @@ pub struct KotobaTemplate {
     pub name: String,
     pub content: String,
     pub metadata: TemplateMetadata,
+    pub file_path: std::path::PathBuf,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -61,6 +62,7 @@ impl KotobaTranspiler {
                 title: None,
                 description: None,
             },
+            file_path: path.to_path_buf(),
         };
 
         self.templates.insert(name, template);
@@ -73,10 +75,19 @@ impl KotobaTranspiler {
             return Ok(());
         }
 
+        self.load_templates_recursive(dir_path).await
+    }
+
+    /// Recursively load templates from directory
+    async fn load_templates_recursive(&mut self, dir_path: &Path) -> Result<()> {
         let mut entries = tokio::fs::read_dir(dir_path).await?;
         while let Some(entry) = entries.next_entry().await? {
             let path = entry.path();
-            if path.extension().and_then(|s| s.to_str()) == Some("kdl") {
+            if path.is_dir() {
+                // Recursively process subdirectories
+                Box::pin(self.load_templates_recursive(&path)).await?;
+            } else if path.extension().and_then(|s| s.to_str()) == Some("kdl") {
+                println!("📄 Loading template: {}", path.display());
                 self.load_template(&path).await?;
             }
         }
@@ -455,10 +466,12 @@ impl TemplateBuilder {
     }
 
     pub fn build(self) -> KotobaTemplate {
+        let name = self.name.clone();
         KotobaTemplate {
             name: self.name,
             content: self.content,
             metadata: self.metadata,
+            file_path: std::path::PathBuf::from(format!("{}.kdl", name)),
         }
     }
 }

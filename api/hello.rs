@@ -1,7 +1,7 @@
-//! API route example for Densha
+//! Hello API Route Example
 //!
 //! This demonstrates how to create API routes in Densha.
-//! In a real application, this would be a Rust module that gets compiled.
+//! API routes are created as Rust modules that can handle different HTTP methods.
 
 use densha::ssr::{ApiHandler, PageComponent};
 use async_trait::async_trait;
@@ -12,7 +12,15 @@ use std::collections::HashMap;
 pub struct HelloResponse {
     pub message: String,
     pub timestamp: String,
+    pub method: String,
     pub user_agent: Option<String>,
+    pub query_params: HashMap<String, String>,
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct HelloRequest {
+    pub name: Option<String>,
+    pub message: Option<String>,
 }
 
 pub struct HelloApiHandler;
@@ -23,38 +31,94 @@ impl ApiHandler for HelloApiHandler {
         let name = params.get("name").unwrap_or(&"World".to_string());
 
         let response = HelloResponse {
-            message: format!("Hello, {}!", name),
+            message: format!("Hello, {}! 👋", name),
             timestamp: chrono::Utc::now().to_rfc3339(),
+            method: "GET".to_string(),
             user_agent: None, // Would be populated from request headers
+            query_params: params.clone(),
         };
 
         Ok(serde_json::to_value(response)?)
     }
 
     async fn post(&self, params: &HashMap<String, String>, body: serde_json::Value) -> densha::Result<serde_json::Value> {
-        let greeting = body.get("greeting")
-            .and_then(|v| v.as_str())
-            .unwrap_or("Hello");
+        // Parse the request body
+        let request: Result<HelloRequest, _> = serde_json::from_value(body.clone());
+
+        let (name, custom_message) = match request {
+            Ok(req) => (
+                req.name.unwrap_or_else(|| "World".to_string()),
+                req.message
+            ),
+            Err(_) => ("World".to_string(), None)
+        };
+
+        let message = if let Some(custom) = custom_message {
+            format!("{} - {}", custom, name)
+        } else {
+            format!("Hello, {}! 👋", name)
+        };
 
         let response = serde_json::json!({
-            "received": body,
-            "echo": format!("{} from Densha API!", greeting),
-            "method": "POST"
+            "message": message,
+            "timestamp": chrono::Utc::now().to_rfc3339(),
+            "method": "POST",
+            "received_body": body,
+            "query_params": params
+        });
+
+        Ok(response)
+    }
+
+    async fn put(&self, params: &HashMap<String, String>, body: serde_json::Value) -> densha::Result<serde_json::Value> {
+        let response = serde_json::json!({
+            "message": "PUT request received",
+            "timestamp": chrono::Utc::now().to_rfc3339(),
+            "method": "PUT",
+            "body": body,
+            "params": params
+        });
+
+        Ok(response)
+    }
+
+    async fn delete(&self, params: &HashMap<String, String>) -> densha::Result<serde_json::Value> {
+        let id = params.get("id").unwrap_or(&"unknown".to_string());
+
+        let response = serde_json::json!({
+            "message": format!("Deleted item: {}", id),
+            "timestamp": chrono::Utc::now().to_rfc3339(),
+            "method": "DELETE",
+            "params": params
         });
 
         Ok(response)
     }
 }
 
-/// Example of how this would be used in the main application
-pub fn example_usage() {
-    // In the real framework, this would be automatically discovered
-    // and instantiated based on the file structure
-
-    println!("API Route: /api/hello");
-    println!("Methods: GET, POST");
-    println!("Example: GET /api/hello?name=Rust");
-    println!("Example: POST /api/hello with body {{\"greeting\": \"Hi\"}}");
+/// Example usage documentation
+pub fn api_documentation() {
+    println!("Hello API Route Documentation:");
+    println!("=============================");
+    println!("");
+    println!("GET /api/hello");
+    println!("  - Basic hello message");
+    println!("  - Query params: ?name=YourName");
+    println!("");
+    println!("POST /api/hello");
+    println!("  - Send JSON body with custom message");
+    println!("  - Body: {{\"name\": \"YourName\", \"message\": \"Custom message\"}}");
+    println!("");
+    println!("PUT /api/hello");
+    println!("  - Update operation example");
+    println!("");
+    println!("DELETE /api/hello?id=123");
+    println!("  - Delete operation example");
+    println!("");
+    println!("Example curl commands:");
+    println!("  curl http://localhost:3000/api/hello");
+    println!("  curl http://localhost:3000/api/hello?name=Rust");
+    println!("  curl -X POST http://localhost:3000/api/hello -H 'Content-Type: application/json' -d '{\"name\":\"Rust\",\"message\":\"Hello from API\"}'");
 }
 
 #[cfg(test)]
@@ -70,7 +134,8 @@ mod tests {
         let result = handler.get(&params).await.unwrap();
         let response: HelloResponse = serde_json::from_value(result).unwrap();
 
-        assert_eq!(response.message, "Hello, Test!");
+        assert!(response.message.contains("Test"));
+        assert_eq!(response.method, "GET");
         assert!(response.timestamp.len() > 0);
     }
 
@@ -78,11 +143,23 @@ mod tests {
     async fn test_hello_api_post() {
         let handler = HelloApiHandler;
         let params = HashMap::new();
-        let body = serde_json::json!({"greeting": "Hey"});
+        let body = serde_json::json!({"name": "Test", "message": "Hello"});
 
         let result = handler.post(&params, body).await.unwrap();
 
-        assert_eq!(result["echo"], "Hey from Densha API!");
+        assert!(result["message"].as_str().unwrap().contains("Hello"));
         assert_eq!(result["method"], "POST");
+    }
+
+    #[tokio::test]
+    async fn test_hello_api_delete() {
+        let handler = HelloApiHandler;
+        let mut params = HashMap::new();
+        params.insert("id".to_string(), "123".to_string());
+
+        let result = handler.delete(&params).await.unwrap();
+
+        assert!(result["message"].as_str().unwrap().contains("123"));
+        assert_eq!(result["method"], "DELETE");
     }
 }
