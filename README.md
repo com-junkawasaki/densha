@@ -135,7 +135,7 @@ Densha validates your `.kotoba` files against JSON schemas to ensure they follow
 Densha supports two formats for `.kotoba` files:
 
 1. **Jsonnet Format** - JSON-like syntax for complex templates
-2. **DSL Format** - Custom HTML-like syntax for simpler templates
+2. **DSL Format** - Custom HTML-like syntax for simpler templates (powered by Kotoba parsers)
 
 ### Validation
 
@@ -145,6 +145,35 @@ Schema validation runs automatically during:
 - Manual validation with `densha validate`
 
 Use `densha validate --strict` in CI/CD pipelines to fail builds on validation errors.
+
+### DSL Parser Features
+
+When the `dsl-parser` feature is enabled (default), Densha uses advanced Kotoba parsers for DSL validation:
+
+- **Jsonnet Integration**: DSL files are first attempted to be parsed as Jsonnet
+- **Custom DSL Parser**: Falls back to custom DSL parsing for HTML-like syntax
+- **Schema Validation**: Parsed content is validated against JSON schemas
+- **Error Reporting**: Detailed parsing and validation errors
+
+The DSL parser supports syntax like:
+```dsl
+metadata {
+  title "My Page"
+  layout "default"
+}
+
+template {
+  div class="container" {
+    h1 { "Welcome" }
+    p class="text" { "Hello World" }
+  }
+}
+```
+
+To disable DSL parsers (fallback to basic validation):
+```bash
+cargo build --no-default-features --features web-server
+```
 
 ## Available Scripts
 

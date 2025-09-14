@@ -16,6 +16,9 @@ use tauri::{App, Context};
 mod schema;
 use schema::{KotobaValidator, ValidationResult};
 
+#[cfg(feature = "dsl-parser")]
+use kotoba_jsonnet::JsonnetVm;
+
 // Commands for IPC communication
 #[tauri::command]
 async fn get_page_content(page_path: String) -> Result<String, String> {

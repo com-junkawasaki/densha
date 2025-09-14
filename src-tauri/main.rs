@@ -12,6 +12,9 @@ use std::path::{Path, PathBuf};
 mod schema;
 use schema::{KotobaValidator, ValidationResult};
 
+#[cfg(feature = "dsl-parser")]
+use kotoba_jsonnet::JsonnetVm;
+
 #[derive(Parser)]
 #[command(name = "densha")]
 #[command(version, about = "Next.js-like web framework built with Rust", long_about = None)]
@@ -807,7 +810,7 @@ async fn build_pages(output_dir: &PathBuf, verbose: bool) -> anyhow::Result<()> 
         let path = entry.path();
 
         if let Some(extension) = path.extension() {
-            if extension == "kotoba" || extension == "kdl" || extension == "jsonnet" {
+            if extension == "kotoba" || extension == "jsonnet" {
                 let relative_path = path.strip_prefix(&app_dir)?;
                 if verbose {
                     println!("📄 Processing: {}", relative_path.display());

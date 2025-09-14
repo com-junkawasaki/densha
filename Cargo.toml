@@ -78,10 +78,11 @@ kotoba2tsx = { git = "https://github.com/jun784/kotoba", branch = "main", packag
 kotoba-kotobanet = { git = "https://github.com/jun784/kotoba", branch = "main", package = "kotoba-kotobanet", optional = true }
 
 [features]
-default = ["web-server"]
+default = ["web-server", "dsl-parser"]
 web-server = ["hyper", "tower", "tower-http", "http"]
 tauri-app = ["tauri", "tauri-build", "tauri-plugin-shell", "tauri-plugin-fs", "tauri-plugin-dialog"]
 kotoba-integration = ["kotoba-core", "kotoba-graph", "kotoba-storage", "kotoba-execution", "kotoba-rewrite", "rocksdb"]
+dsl-parser = ["kotoba-jsonnet", "kotoba2tsx"]
 
 [build-dependencies]
 tauri-build = { version = "2.0", features = [], optional = true }
