@@ -16,6 +16,10 @@ use std::convert::Infallible;
 use std::net::SocketAddr;
 use std::sync::Arc;
 
+// Server backend trait for extensibility
+pub mod backend;
+pub use backend::*;
+
 /// Main server struct
 pub struct DenshaServer {
     /// Server configuration
@@ -30,6 +34,8 @@ pub struct DenshaServer {
     static_handler: StaticFileHandler,
     /// Middleware chain
     middleware_chain: MiddlewareChain,
+    /// Backend manager for pluggable server backends
+    backend_manager: BackendManager,
 }
 
 impl DenshaServer {
@@ -53,6 +59,9 @@ impl DenshaServer {
         // Create default middleware chain
         let middleware_chain = MiddlewareChain::new();
 
+        // Create backend manager for pluggable server backends
+        let backend_manager = BackendManager::new();
+
         Ok(Self {
             config,
             router,
@@ -60,6 +69,7 @@ impl DenshaServer {
             kotoba_renderer,
             static_handler,
             middleware_chain,
+            backend_manager,
         })
     }
 
@@ -73,9 +83,9 @@ impl DenshaServer {
             kotoba_renderer: Mutex::new(KotobaRenderer::new()),
             static_handler: StaticFileHandler::new(std::path::PathBuf::from("public")),
             middleware_chain: MiddlewareChain::new(),
+            backend_manager: BackendManager::new(),
         })
     }
-
 
     /// Start the server
     pub async fn start(self) -> Result<()> {
@@ -130,8 +140,9 @@ impl DenshaServer {
             }
         }
 
-        // Route the request
-        println!("🔀 Debug: Routing request for path: {}", path);
+        // For now, use traditional routing - backend manager integration can be added later
+        // when specific backends need to override default behavior
+        println!("🔀 Debug: Using traditional routing for path: {}", path);
         let response = match self.router.match_route(path) {
             Some((route, params)) => {
                 println!("✅ Debug: Route matched - Type: {:?}, Pattern: {}, Params: {:?}", route.route_type, route.pattern, params);

@@ -76,12 +76,13 @@ kotoba-rewrite = { version = "0.1.1", optional = true }
 kotoba-jsonnet = { git = "https://github.com/jun784/kotoba", branch = "main", package = "kotoba-jsonnet", optional = true }
 kotoba2tsx = { git = "https://github.com/jun784/kotoba", branch = "main", package = "kotoba2tsx", optional = true }
 kotoba-kotobanet = { git = "https://github.com/jun784/kotoba", branch = "main", package = "kotoba-kotobanet", optional = true }
+kotoba-server = { git = "https://github.com/jun784/kotoba", branch = "main", package = "kotoba-server", optional = true }
 
 [features]
 default = ["web-server", "dsl-parser"]
 web-server = ["hyper", "tower", "tower-http", "http"]
 tauri-app = ["tauri", "tauri-build", "tauri-plugin-shell", "tauri-plugin-fs", "tauri-plugin-dialog"]
-kotoba-integration = ["kotoba-core", "kotoba-graph", "kotoba-storage", "kotoba-execution", "kotoba-rewrite", "rocksdb"]
+kotoba-integration = ["kotoba-core", "kotoba-graph", "kotoba-storage", "kotoba-execution", "kotoba-rewrite", "kotoba-server", "rocksdb"]
 dsl-parser = ["kotoba-jsonnet", "kotoba2tsx"]
 
 [build-dependencies]
