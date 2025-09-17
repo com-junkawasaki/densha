@@ -98,7 +98,7 @@ impl StaticFileHandler {
     }
 
     /// Check if the path is safe (prevents directory traversal)
-    fn is_path_safe(&self, requested_path: &Path) -> Result<bool> {
+    fn is_path_safe(&self, requested_path: &Path) -> StdResult<bool, Box<dyn std::error::Error + Send + Sync>> {
         let canonical_requested = requested_path.canonicalize()?;
         let canonical_root = self.root_dir.canonicalize()?;
 
@@ -106,7 +106,7 @@ impl StaticFileHandler {
     }
 
     /// Create a 404 response
-    fn not_found_response(&self) -> Result<Response<Body>> {
+    fn not_found_response(&self) -> StdResult<Response<Body>, Box<dyn std::error::Error + Send + Sync>> {
         let mut response = Response::new(Body::from("File not found"));
         *response.status_mut() = StatusCode::NOT_FOUND;
         Ok(response)
@@ -146,7 +146,7 @@ impl AssetPipeline {
     }
 
     /// Process all assets
-    pub async fn process_assets(&self) -> Result<()> {
+    pub async fn process_assets(&self) -> StdResult<(), Box<dyn std::error::Error + Send + Sync>> {
         if !self.source_dir.exists() {
             return Ok(());
         }
@@ -160,7 +160,7 @@ impl AssetPipeline {
     }
 
     /// Recursively process directory
-    async fn process_directory(&self, source: &Path, output: &Path) -> Result<()> {
+    async fn process_directory(&self, source: &Path, output: &Path) -> StdResult<(), Box<dyn std::error::Error + Send + Sync>> {
         use std::pin::Pin;
         use std::future::Future;
         let mut entries = fs::read_dir(source).await?;
@@ -182,7 +182,7 @@ impl AssetPipeline {
     }
 
     /// Process a single file
-    async fn process_file(&self, source: &Path, output_dir: &Path) -> Result<()> {
+    async fn process_file(&self, source: &Path, output_dir: &Path) -> StdResult<(), Box<dyn std::error::Error + Send + Sync>> {
         let file_name = source.file_name().unwrap();
         let output_path = output_dir.join(file_name);
 
@@ -251,7 +251,7 @@ impl ImageOptimizer {
     }
 
     /// Optimize an image file
-    pub async fn optimize_image(&self, input_path: &Path, output_dir: &Path) -> Result<Vec<PathBuf>> {
+    pub async fn optimize_image(&self, input_path: &Path, output_dir: &Path) -> StdResult<Vec<PathBuf>, Box<dyn std::error::Error + Send + Sync>> {
         // In a real implementation, you would use libraries like image crate
         // For now, just copy the file
         let file_name = input_path.file_name().unwrap().to_str().unwrap();
