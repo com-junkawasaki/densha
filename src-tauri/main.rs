@@ -9,8 +9,8 @@ use densha::config::Config;
 use densha::DenshaProcessNetwork;
 use std::path::{Path, PathBuf};
 
-mod schema;
-use schema::{KotobaValidator, ValidationResult};
+// mod schema; - excluded from package
+// use schema::{KotobaValidator, ValidationResult}; - excluded from package
 
 // DSL parser imports would be added here when available
 
@@ -24,11 +24,11 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Commands {
-        /// Start development server with hot reload
-        Dev {
-            /// Port to run the development server on
+    /// Start development server with hot reload
+    Dev {
+        /// Port to run the development server on
             #[arg(short, long, default_value_t = 8100)]
-            port: u16,
+        port: u16,
 
         /// Host to bind the development server to
         #[arg(long, default_value = "127.0.0.1")]
@@ -249,10 +249,10 @@ async fn handle_kotoba_request(_req: hyper::Request<hyper::Body>) -> Result<hype
     println!("⚠️  Kotoba request handling - placeholder (kotoba-server integration pending)");
 
     // Placeholder response
-    Ok(hyper::Response::builder()
-        .status(hyper::StatusCode::OK)
+                Ok(hyper::Response::builder()
+                    .status(hyper::StatusCode::OK)
         .body(hyper::Body::from("Kotoba request handling coming soon..."))
-        .unwrap())
+                    .unwrap())
 }
 
 // ==========================================
@@ -281,8 +281,15 @@ async fn handle_static_file(_path: &str) -> Result<hyper::Response<hyper::Body>,
     // TODO: Replace with kotoba-server static file handling
     println!("⚠️  Static file handling - placeholder (kotoba-server integration pending)");
 
-    Ok(hyper::Response::builder()
-        .status(hyper::StatusCode::OK)
+            Ok(hyper::Response::builder()
+                .status(hyper::StatusCode::OK)
         .body(hyper::Body::from("Static file handling coming soon..."))
-        .unwrap())
+                .unwrap())
+        }
+
+/// Placeholder for validation (schema module excluded from package)
+async fn run_validate(_paths: Vec<String>, _strict: bool) -> anyhow::Result<()> {
+    println!("⚠️  Validation feature - placeholder (schema module excluded from package)");
+    println!("Validation functionality will be re-implemented when schema validation is needed.");
+    Ok(())
 }
