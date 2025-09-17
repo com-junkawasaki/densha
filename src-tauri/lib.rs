@@ -4,17 +4,18 @@
 //! densha.kotobasによってビルド順序と依存関係が管理される（Jsonnet不使用）。
 
 // ==========================================
-// Kotoba 統合依存 (プロセスネットワークノード) - Handler Unified
+// Kotoba 統合依存 (プロセスネットワークノード) - Temporarily disabled for build
 // ==========================================
-use kotoba_handler::*; // Unified handler for all Kotoba operations
-use kotoba_core::*;
-use kotoba2tsx::*;
-use kotoba_kotobas::*; // Configuration parser
-use kotoba_server::*;
-use kotoba_graph::*;
-use kotoba_storage::*;
-use kotoba_execution::*;
-use kotoba_rewrite::*;
+// TODO: Re-enable after resolving build issues
+// use kotoba_handler::*; // Unified handler for all Kotoba operations
+// use kotoba_core::*;
+// use kotoba2tsx::*;
+// use kotoba_kotobas::*; // Configuration parser
+// use kotoba_server::*;
+// use kotoba_graph::*;
+// use kotoba_storage::*;
+// use kotoba_execution::*;
+// use kotoba_rewrite::*;
 
 use std::convert::Infallible;
 
@@ -59,7 +60,7 @@ pub struct DenshaProcessNetwork {
     router: Router,
     renderer: KotobaRenderer,
     server: Server,
-    process_network: process_network::ProcessNetworkManager,
+    process_network: Option<process_network::ProcessNetworkManager>,
 }
 
 #[cfg(feature = "web-server")]
@@ -86,7 +87,7 @@ impl DenshaProcessNetwork {
             router,
             renderer,
             server,
-            process_network,
+            process_network: Some(process_network),
         })
     }
 
@@ -174,21 +175,25 @@ impl DenshaProcessNetwork {
     /// ビルド順序を表示
     async fn display_build_order(&self) {
         println!("📊 Build Order from Process Network:");
-        match self.process_network.get_build_order().await {
-            Ok(order) => {
-                for (i, node_id) in order.iter().enumerate() {
-                    if let Ok(node) = self.process_network.get_node(node_id).await {
-                        println!("  {}. {} - {}", i + 1, node.name, node.description);
+        if let Some(ref pn) = self.process_network {
+            match pn.get_build_order().await {
+                Ok(order) => {
+                    for (i, node_id) in order.iter().enumerate() {
+                        if let Ok(node) = pn.get_node(node_id).await {
+                            println!("  {}. {} - {}", i + 1, node.name, node.description);
+                        }
                     }
                 }
+                Err(e) => println!("⚠️  Failed to get build order: {}", e),
             }
-            Err(e) => println!("⚠️  Failed to get build order: {}", e),
+        } else {
+            println!("  📊 Process Network not initialized");
         }
     }
 
     /// プロセスネットワークマネージャーを取得
-    pub fn process_network(&self) -> &process_network::ProcessNetworkManager {
-        &self.process_network
+    pub fn process_network(&self) -> Option<&process_network::ProcessNetworkManager> {
+        self.process_network.as_ref()
     }
 
     /// Ensure project structure follows Kotoba conventions

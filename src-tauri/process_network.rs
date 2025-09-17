@@ -2,7 +2,9 @@
 //!
 //! Merkle DAGベースのプロセスネットワーク管理を実装します。
 
-use crate::error::{DenshaError, Result};
+use crate::error::DenshaError;
+use crate::Result;
+use std::boxed::Box;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -127,9 +129,9 @@ impl ProcessNetworkManager {
     /// Get node by ID
     pub async fn get_node(&self, node_id: &str) -> Result<ProcessNode> {
         let cache = self.node_cache.read().await;
-        cache.get(node_id)
+        Ok(cache.get(node_id)
             .cloned()
-            .ok_or_else(|| DenshaError::Config(format!("Node '{}' not found", node_id)))
+            .ok_or_else(|| Box::new(DenshaError::Config(format!("Node '{}' not found", node_id))) as Box<dyn std::error::Error + Send + Sync>)?)
     }
 
     /// Validate dependency graph (check for cycles)
@@ -142,7 +144,7 @@ impl ProcessNetworkManager {
 
         for node in &network.nodes {
             if self.has_cycle(&node.id, &mut visited, &mut rec_stack).await? {
-                return Err(DenshaError::Config(format!("Cycle detected in dependency graph at node '{}'", node.id)));
+                return Err(Box::new(DenshaError::Config(format!("Cycle detected in dependency graph at node '{}'", node.id))));
             }
         }
 
@@ -168,8 +170,8 @@ impl ProcessNetworkManager {
         rec_stack.insert(node_id.to_string());
 
         let dependencies = self.get_dependencies(node_id).await?;
-        for dep in dependencies {
-            if self.has_cycle(&dep, visited, rec_stack).await? {
+        for dep in dependencies.iter() {
+            if Box::pin(self.has_cycle(dep, visited, rec_stack)).await? {
                 return Ok(true);
             }
         }
@@ -187,7 +189,7 @@ impl ProcessNetworkManager {
             // TODO: Recalculate Merkle root
             Ok(())
         } else {
-            Err(DenshaError::Config(format!("Node '{}' not found", node_id)))
+            Err(Box::new(DenshaError::Config(format!("Node '{}' not found", node_id))))
         }
     }
 
@@ -246,16 +248,16 @@ impl Default for ProcessNetworkManager {
 /// Load Process Network from densha.kotobas file
 pub async fn load_from_kotobas_file<P: AsRef<std::path::Path>>(path: P) -> Result<ProcessNetworkManager> {
     let content = std::fs::read_to_string(path)
-        .map_err(|e| DenshaError::Io(e))?;
+        .map_err(|e| Box::new(DenshaError::Io(e)))?;
 
     let config: serde_json::Value = serde_json::from_str(&content)
-        .map_err(|e| DenshaError::Parse(format!("Failed to parse kotobas config: {}", e)))?;
+        .map_err(|e| Box::new(DenshaError::Parse(format!("Failed to parse kotobas config: {}", e))))?;
 
     let process_network: ProcessNetwork = serde_json::from_value(
         config.get("process_network")
-            .ok_or_else(|| DenshaError::Config("process_network not found in config".to_string()))?
+            .ok_or_else(|| Box::new(DenshaError::Config("process_network not found in config".to_string())))?
             .clone()
-    ).map_err(|e| DenshaError::Parse(format!("Failed to parse process_network: {}", e)))?;
+    ).map_err(|e| Box::new(DenshaError::Parse(format!("Failed to parse process_network: {}", e))))?;
 
     Ok(ProcessNetworkManager::new(process_network))
 }

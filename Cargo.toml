@@ -8,7 +8,7 @@ license = "MIT"
 readme = "README.md"
 homepage = "https://github.com/jun784/densha"
 repository = "https://github.com/jun784/densha"
-keywords = ["web", "framework", "nextjs", "ssr", "rust"]
+keywords = ["web", "framework", "nextjs", "ssr", "rust", "kotoba"]
 categories = ["web-programming::http-server", "development-tools"]
 exclude = [
     "examples/**/*",
@@ -66,20 +66,16 @@ tauri-plugin-dialog = { version = "2.0", optional = true }
 # JSONnet support via external command
 # Note: Using external jsonnet command for processing
 
-# Kotoba framework dependencies - Unified Handler Approach
-# Using kotoba-handler for unified integration
-kotoba-handler = { git = "https://github.com/jun784/kotoba", branch = "main", package = "kotoba-handler", default-features = false, features = ["server", "cli"] }
-
-# Individual Kotoba crates (for specific needs)
-kotoba-core = { git = "https://github.com/jun784/kotoba", branch = "main", package = "kotoba-core" }
-kotoba-graph = { git = "https://github.com/jun784/kotoba", branch = "main", package = "kotoba-graph" }
-kotoba-storage = { git = "https://github.com/jun784/kotoba", branch = "main", package = "kotoba-storage" }
-kotoba-execution = { git = "https://github.com/jun784/kotoba", branch = "main", package = "kotoba-execution" }
-kotoba-rewrite = { git = "https://github.com/jun784/kotoba", branch = "main", package = "kotoba-rewrite" }
-# Removed: kotoba-jsonnet - using kotobas only
-kotoba2tsx = { git = "https://github.com/jun784/kotoba", branch = "main", package = "kotoba2tsx" }
-kotoba-kotobas = { git = "https://github.com/jun784/kotoba", branch = "main", package = "kotoba-kotobas" }
-kotoba-server = { git = "https://github.com/jun784/kotoba", branch = "main", package = "kotoba-server" }
+# Temporarily minimal Kotoba dependencies for testing
+# TODO: Re-enable full kotoba integration after build issues resolved
+# kotoba-core = { git = "https://github.com/jun784/kotoba", branch = "main", package = "kotoba-core" }
+# kotoba-graph = { git = "https://github.com/jun784/kotoba", branch = "main", package = "kotoba-graph" }
+# kotoba-storage = { git = "https://github.com/jun784/kotoba", branch = "main", package = "kotoba-storage" }
+# kotoba-execution = { git = "https://github.com/jun784/kotoba", branch = "main", package = "kotoba-execution" }
+# kotoba-rewrite = { git = "https://github.com/jun784/kotoba", branch = "main", package = "kotoba-rewrite" }
+# kotoba2tsx = { git = "https://github.com/jun784/kotoba", branch = "main", package = "kotoba2tsx" }
+# kotoba-kotobas = { git = "https://github.com/jun784/kotoba", branch = "main", package = "kotoba-kotobas" }
+# kotoba-server = { git = "https://github.com/jun784/kotoba", branch = "main", package = "kotoba-server" }
 
 [features]
 default = ["web-server", "kotoba-core", "rocksdb"]
