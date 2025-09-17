@@ -15,6 +15,13 @@ use hyper::{Body, Request, Response, Server as HyperServer, StatusCode};
 use std::convert::Infallible;
 use std::net::SocketAddr;
 use std::sync::Arc;
+use walkdir::WalkDir;
+
+// Import the new routing engine
+use kotoba_routing::{HttpRoutingEngine, HttpRequest, RouteFile};
+// Import the workflow executor
+use kotoba_workflow::WorkflowExecutor;
+
 
 // Server backend trait for extensibility
 pub mod backend;
@@ -24,12 +31,10 @@ pub use backend::*;
 pub struct DenshaServer {
     /// Server configuration
     config: Config,
-    /// Router for handling routes
-    router: Router,
-    /// SSR engine for Handlebars templates
-    ssr_engine: SSREngine,
-    /// Kotoba template renderer (thread-safe)
-    kotoba_renderer: Mutex<KotobaRenderer>,
+    /// The new graph-based routing engine
+    http_routing_engine: Arc<HttpRoutingEngine>,
+    /// In-memory storage for parsed route files, keyed by path.
+    routes: Arc<HashMap<String, RouteFile>>,
     /// Static file handler
     static_handler: StaticFileHandler,
     /// Middleware chain
@@ -41,16 +46,36 @@ pub struct DenshaServer {
 impl DenshaServer {
     /// Create a new server with configuration
     pub async fn new(config: Config) -> Result<Self> {
-        let mut router = Router::new();
-        let mut ssr_engine = SSREngine::new();
-        let kotoba_renderer = Mutex::new(KotobaRenderer::new());
+        // Initialize the workflow executor (placeholders for now)
+        let workflow_executor = Arc::new(WorkflowExecutor::new()); // Assuming it needs to be Arc'd
+        // Initialize the new routing engine
+        let http_routing_engine = Arc::new(HttpRoutingEngine::new(workflow_executor));
 
-        // Load routes from filesystem
-        let _ = router.load_pages(&std::path::PathBuf::from("app")); // Ignore error if app dir doesn't exist
-        let _ = router.load_api_routes(&std::path::PathBuf::from("api")); // Ignore error if api dir doesn't exist
+        // Scan for route files on startup and build the routing table
+        println!("🔎 Scanning for route files in 'api/' directory...");
+        let mut routes = HashMap::new();
+        let api_dir = std::path::PathBuf::from("api");
+        if api_dir.exists() {
+            for entry in WalkDir::new(api_dir).into_iter().filter_map(Result::ok) {
+                let path = entry.path();
+                if path.extension().and_then(|s| s.to_str()) == Some("kotoba") {
+                    println!("  - Found route file: {}", path.display());
+                    match tokio::fs::read_to_string(path).await {
+                        Ok(content) => {
+                            match http_routing_engine.parse_route_file(&content) {
+                                Ok(route_file) => {
+                                    println!("    - Parsed route for path: {}", route_file.route.path);
+                                    routes.insert(route_file.route.path.clone(), route_file);
+                                }
+                                Err(e) => eprintln!("    - Error parsing route file {}: {}", path.display(), e),
+                            }
+                        }
+                        Err(e) => eprintln!("    - Error reading route file {}: {}", path.display(), e),
+                    }
+                }
+            }
+        }
 
-        // Load templates (ignore error if templates dir doesn't exist)
-        let _ = ssr_engine.load_templates(&std::path::PathBuf::from("templates"));
 
         // Create static file handler
         let static_handler = StaticFileHandler::new(std::path::PathBuf::from("public"))
@@ -64,9 +89,8 @@ impl DenshaServer {
 
         Ok(Self {
             config,
-            router,
-            ssr_engine,
-            kotoba_renderer,
+            http_routing_engine,
+            routes: Arc::new(routes),
             static_handler,
             middleware_chain,
             backend_manager,
@@ -97,7 +121,6 @@ impl DenshaServer {
         let server = Arc::new(self);
 
         println!("🚀 Densha server starting on http://{}", addr);
-        println!("📁 Pages directory: ./app");
         println!("🔌 API directory: ./api");
         println!("📄 Static files: ./public");
 
@@ -122,8 +145,9 @@ impl DenshaServer {
 
     /// Handle incoming HTTP request
     async fn handle_request(&self, req: Request<Body>) -> std::result::Result<Response<Body>, Infallible> {
-        let path = req.uri().path();
-        println!("📨 Debug: Incoming request - {} {}", req.method(), path);
+        let path = req.uri().path().to_string();
+        let method = req.method().to_string();
+        println!("📨 Debug: Incoming request - {} {}", method, path);
 
         // Handle static files first
         if self.static_handler.should_handle(&req) {
@@ -140,29 +164,34 @@ impl DenshaServer {
             }
         }
 
-        // For now, use traditional routing - backend manager integration can be added later
-        // when specific backends need to override default behavior
-        println!("🔀 Debug: Using traditional routing for path: {}", path);
-        let response = match self.router.match_route(path) {
-            Some((route, params)) => {
-                println!("✅ Debug: Route matched - Type: {:?}, Pattern: {}, Params: {:?}", route.route_type, route.pattern, params);
-                match route.route_type {
-                    RouteType::Page => self.handle_page_request(route, &params).await,
-                    RouteType::Api => self.handle_api_request(&req, route, &params).await,
-                    RouteType::Static => self.handle_static_request(route).await,
-                }
-            }
-            None => {
-                println!("❌ Debug: No route matched for path: {}", path);
-                Ok(self.test_response(path, req.method()))
-            }
+        // Convert hyper::Request to our internal HttpRequest
+        let body_bytes = hyper::body::to_bytes(req.into_body()).await.unwrap_or_default();
+        let body = serde_json::from_slice(&body_bytes).unwrap_or(serde_json::Value::Null);
+
+        let internal_request = HttpRequest {
+            method,
+            path: path.clone(),
+            headers: Default::default(), // Simplified for now
+            body,
         };
 
-        // Process response
-        let mut response = response.unwrap_or_else(|e| {
-            println!("❌ Debug: Error handling request: {}", e);
-            self.error_response(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string())
-        });
+        // Delegate to the new routing engine using the pre-loaded routing table
+        let response = if let Some(route_file) = self.routes.get(&path) {
+            match self.http_routing_engine.handle_request(route_file, internal_request).await {
+                Ok(res) => {
+                    // Convert internal HttpResponse to hyper::Response
+                    Response::builder()
+                        .status(StatusCode::from_u16(res.status_code).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR))
+                        .header("content-type", "application/json")
+                        .body(Body::from(serde_json::to_string(&res.body).unwrap_or_default()))
+                        .unwrap()
+                }
+                Err(e) => self.error_response(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()),
+            }
+        } else {
+            self.error_response(StatusCode::NOT_FOUND, &format!("Route definition for path '{}' not found", path))
+        };
+
 
         println!("✅ Debug: Sending response");
         Ok(response)
