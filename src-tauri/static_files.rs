@@ -1,7 +1,7 @@
 //! Static file serving for Densha
 
 use crate::error::DenshaError;
-use crate::Result;
+use std::result::Result as StdResult;
 use hyper::{Body, Request, Response, StatusCode};
 use mime_guess::from_path;
 use std::path::{Path, PathBuf};
@@ -45,7 +45,7 @@ impl StaticFileHandler {
     }
 
     /// Serve static file
-    pub async fn serve(&self, req: &Request<Body>) -> Result<Response<Body>> {
+    pub async fn serve(&self, req: &Request<Body>) -> StdResult<Response<Body>, Box<dyn std::error::Error + Send + Sync>> {
         let path = req.uri().path();
 
         // Remove the URL prefix to get the file path

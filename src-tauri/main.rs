@@ -202,7 +202,7 @@ async fn run_dev_server(port: u16, host: &str, open: bool, target: &str) -> anyh
             println!("📊 Build order from densha.kotobas:");
             // トポロジカルソート順を表示
             println!("  1. kotoba_core");
-            println!("  2. kotoba_kotobas");
+                println!("  2. mock_kotobas"); // kotoba-kotobas not published yet
             println!("  3. densha_config");
             println!("  4. densha_router");
             println!("  5. densha_ui_renderer");

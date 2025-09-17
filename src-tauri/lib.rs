@@ -13,12 +13,14 @@
 // Kotoba 統合依存 (プロセスネットワークノード)
 // ==========================================
 use kotoba_core::*;
-use kotoba_kotobas::*; // Configuration parser
-// Removed: kotoba_server, kotoba_storage, kotoba_execution, kotoba_handler, kotoba2tsx, kotoba_graph
-// Removed: kotoba_rewrite - using mock implementation
+// Removed: kotoba_kotobas, kotoba_server, kotoba_storage, kotoba_execution, kotoba_handler, kotoba2tsx, kotoba_graph
+// Removed: kotoba_rewrite, kotoba_routing - using mock implementations
 
 use std::convert::Infallible;
 use std::sync::Arc;
+
+// Type alias for Result with default error type
+pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 
 pub mod config;
 pub mod error;
@@ -67,9 +69,9 @@ impl DenshaProcessNetwork {
         println!("✅ Process Network initialization complete");
         println!("📊 Build order from densha.kotobas:");
         println!("  1. kotoba_core ✓");
-        println!("  2. kotoba_kotobas ✓");
-        println!("  3. kotoba_server::frontend::framework ✓");
-        println!("  4. kotoba_server::http::server ✓");
+        println!("  2. mock_kotobas ✓"); // kotoba-kotobas not published yet
+        println!("  3. MockWebFramework ✓");
+        println!("  4. MockHttpServer ✓");
 
         Ok(Self {
             config,
