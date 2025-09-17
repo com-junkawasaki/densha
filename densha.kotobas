@@ -52,58 +52,136 @@
     ]
   },
   "process_network": {
+    "version": "2.0.0",
+    "merkle_root": "sha256:abcd1234...",
     "nodes": [
       {
         "id": "kotoba_core",
         "name": "Kotoba Core",
         "type": "foundation",
-        "description": "基盤となるKotobaコア機能"
+        "description": "Kotobaのコア型定義とIR",
+        "hash": "sha256:core_hash",
+        "dependencies": [],
+        "provides": ["Value", "VertexId", "GraphRef"],
+        "build_order": 1,
+        "status": "required"
       },
       {
         "id": "kotoba_kotobas",
         "name": "Kotoba Kotobas",
         "type": "configuration",
-        "description": "Kotobas設定パーサー"
+        "description": "Kotobas設定パーサー",
+        "hash": "sha256:kotobas_hash",
+        "dependencies": ["kotoba_core"],
+        "provides": ["HttpConfig", "KotobasCompiler"],
+        "build_order": 2,
+        "status": "required"
       },
       {
         "id": "kotoba2tsx",
         "name": "Kotoba to TSX",
         "type": "codegen",
-        "description": "TypeScript/TSXコード生成"
+        "description": "TypeScript/TSXコード生成",
+        "hash": "sha256:tsx_hash",
+        "dependencies": ["kotoba_core"],
+        "provides": ["TsxConverter", "ReactComponents"],
+        "build_order": 3,
+        "status": "required"
       },
       {
         "id": "densha_config",
         "name": "Densha Config",
         "type": "config",
-        "description": "Densha設定管理"
+        "description": "Densha設定管理",
+        "hash": "sha256:config_hash",
+        "dependencies": ["kotoba_kotobas"],
+        "provides": ["Config", "HandlerConfig"],
+        "build_order": 4,
+        "status": "required"
       },
       {
         "id": "densha_router",
         "name": "Densha Router",
         "type": "routing",
-        "description": "ファイルベースルーティング"
+        "description": "ファイルベースルーティング",
+        "hash": "sha256:router_hash",
+        "dependencies": ["densha_config"],
+        "provides": ["Router", "Route"],
+        "build_order": 5,
+        "status": "required"
       },
       {
         "id": "densha_ui_renderer",
         "name": "Densha UI Renderer",
         "type": "rendering",
-        "description": "Kotobasテンプレートレンダリング"
+        "description": "Kotobasテンプレートレンダリング",
+        "hash": "sha256:renderer_hash",
+        "dependencies": ["densha_config", "kotoba2tsx"],
+        "provides": ["UnifiedHandler", "KotobaRenderer"],
+        "build_order": 6,
+        "status": "required"
       },
       {
         "id": "densha_server",
         "name": "Densha Server",
         "type": "server",
-        "description": "HTTPサーバー"
+        "description": "HTTPサーバー",
+        "hash": "sha256:server_hash",
+        "dependencies": ["densha_router", "densha_ui_renderer"],
+        "provides": ["DenshaServer", "HttpServer"],
+        "build_order": 7,
+        "status": "required"
       }
     ],
     "edges": [
-      {"from": "kotoba_core", "to": "kotoba_kotobas"},
-      {"from": "kotoba_core", "to": "kotoba2tsx"},
-      {"from": "kotoba_kotobas", "to": "densha_config"},
-      {"from": "densha_config", "to": "densha_router"},
-      {"from": "densha_config", "to": "densha_ui_renderer"},
-      {"from": "densha_router", "to": "densha_server"},
-      {"from": "densha_ui_renderer", "to": "densha_server"}
+      {
+        "from": "kotoba_core",
+        "to": "kotoba_kotobas",
+        "type": "depends_on",
+        "weight": 1
+      },
+      {
+        "from": "kotoba_core",
+        "to": "kotoba2tsx",
+        "type": "depends_on",
+        "weight": 1
+      },
+      {
+        "from": "kotoba_kotobas",
+        "to": "densha_config",
+        "type": "depends_on",
+        "weight": 2
+      },
+      {
+        "from": "densha_config",
+        "to": "densha_router",
+        "type": "depends_on",
+        "weight": 1
+      },
+      {
+        "from": "densha_config",
+        "to": "densha_ui_renderer",
+        "type": "depends_on",
+        "weight": 1
+      },
+      {
+        "from": "kotoba2tsx",
+        "to": "densha_ui_renderer",
+        "type": "depends_on",
+        "weight": 2
+      },
+      {
+        "from": "densha_router",
+        "to": "densha_server",
+        "type": "depends_on",
+        "weight": 1
+      },
+      {
+        "from": "densha_ui_renderer",
+        "to": "densha_server",
+        "type": "depends_on",
+        "weight": 1
+      }
     ],
     "topological_order": [
       "kotoba_core",
@@ -113,7 +191,28 @@
       "densha_router",
       "densha_ui_renderer",
       "densha_server"
-    ]
+    ],
+    "reverse_topological_order": [
+      "densha_server",
+      "densha_ui_renderer",
+      "densha_router",
+      "densha_config",
+      "kotoba2tsx",
+      "kotoba_kotobas",
+      "kotoba_core"
+    ],
+    "build_config": {
+      "parallel_build": true,
+      "cache_enabled": true,
+      "incremental_build": true,
+      "fail_fast": false
+    },
+    "merkle_dag": {
+      "enabled": true,
+      "consistency_check": true,
+      "change_detection": true,
+      "content_addressing": true
+    }
   },
   "build": {
     "output_dir": ".densha",
