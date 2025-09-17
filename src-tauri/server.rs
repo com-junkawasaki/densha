@@ -97,7 +97,7 @@ impl DenshaServer {
         let server = Arc::new(self);
 
         println!("🚀 Densha server starting on http://{}", addr);
-        println!("📁 Pages directory: ./pages");
+        println!("📁 Pages directory: ./app");
         println!("🔌 API directory: ./api");
         println!("📄 Static files: ./public");
 

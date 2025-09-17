@@ -45,12 +45,20 @@ impl Router {
 
     /// Load routes from the pages directory
     pub fn load_pages(&mut self, pages_dir: &Path) -> Result<()> {
+        println!("🔍 Debug: Loading pages from directory: {:?}", pages_dir);
+        println!("🔍 Debug: Directory exists: {}", pages_dir.exists());
         self.load_directory(pages_dir, RouteType::Page, "")?;
+        println!("🔍 Debug: Total routes registered: {}", self.routes.len());
+        for (path, route) in &self.routes {
+            println!("🔍 Debug: Route - {} -> {:?}", path, route.file_path);
+        }
         Ok(())
     }
 
     /// Load API routes from the api directory
     pub fn load_api_routes(&mut self, api_dir: &Path) -> Result<()> {
+        println!("🔍 Debug: Loading API routes from directory: {:?}", api_dir);
+        println!("🔍 Debug: API directory exists: {}", api_dir.exists());
         self.load_directory(api_dir, RouteType::Api, "/api")?;
         Ok(())
     }
@@ -58,20 +66,24 @@ impl Router {
     /// Load routes from a directory recursively
     fn load_directory(&mut self, dir: &Path, route_type: RouteType, prefix: &str) -> Result<()> {
         if !dir.exists() {
+            println!("❌ Debug: Directory does not exist: {:?}", dir);
             return Ok(());
         }
 
+        println!("🔍 Debug: Walking directory: {:?} with prefix: {}", dir, prefix);
         self.walk_directory(dir, &route_type, prefix, dir)?;
         Ok(())
     }
 
     /// Recursively walk directory and register routes
     fn walk_directory(&mut self, dir: &Path, route_type: &RouteType, prefix: &str, base_dir: &Path) -> Result<()> {
-        let entries = std::fs::read_dir(dir)?;
+        let entries: Vec<_> = std::fs::read_dir(dir)?.collect();
+        println!("🔍 Debug: Found {} entries in {:?}", entries.len(), dir);
 
         for entry in entries {
             let entry = entry?;
             let path = entry.path();
+            println!("🔍 Debug: Processing entry: {:?}", path);
 
             if path.is_dir() {
                 // Handle dynamic routes like [id]
@@ -85,9 +97,11 @@ impl Router {
                     format!("{}/{}", prefix, dir_name)
                 };
 
+                println!("🔍 Debug: Walking subdirectory: {} (prefix: {})", dir_name, new_prefix);
                 self.walk_directory(&path, &route_type, &new_prefix, base_dir)?;
             } else if let Some(ext) = path.extension() {
                 if matches!(ext.to_str(), Some("rs") | Some("js") | Some("ts") | Some("tsx") | Some("kotoba")) {
+                    println!("🔍 Debug: Found route file: {:?}", path);
                     self.register_route(&path, &route_type, prefix, base_dir)?;
                 }
             }
@@ -100,6 +114,7 @@ impl Router {
     fn register_route(&mut self, file_path: &Path, route_type: &RouteType, prefix: &str, base_dir: &Path) -> Result<()> {
         let relative_path = file_path.strip_prefix(base_dir).unwrap_or(file_path);
         let route_path = self.file_path_to_route_path(relative_path, prefix);
+        println!("🔍 Debug: Registering route - file: {:?}, route: {}", file_path, route_path);
 
         let (pattern, params) = self.build_pattern_and_params(&route_path);
 
@@ -121,29 +136,46 @@ impl Router {
 
     /// Convert file path to route path
     fn file_path_to_route_path(&self, relative_path: &Path, prefix: &str) -> String {
-        let mut route_path = prefix.to_string();
+        println!("🔍 Debug: Converting path {:?} with prefix '{}'", relative_path, prefix);
 
-        for component in relative_path.iter() {
-            let comp_str = component.to_str().unwrap_or("");
+        // Check if this is a page/route file in a directory
+        let file_name = relative_path.file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("");
 
-            if let Some(stem) = Path::new(comp_str).file_stem().and_then(|s| s.to_str()) {
-                if stem == "index" {
-                    // index.rs -> no additional path
-                    continue;
-                } else if stem.starts_with('[') && stem.ends_with(']') {
-                    // [id].rs -> :id
-                    let param = &stem[1..stem.len() - 1];
-                    route_path.push_str(&format!("/:{}", param));
-                } else {
-                    route_path.push_str(&format!("/{}", stem));
+        if file_name == "page.kotoba" || file_name == "route.kotoba" {
+            // page.kotoba or route.kotoba -> use current prefix as route
+            if prefix.is_empty() {
+                "/".to_string()
+            } else {
+                prefix.to_string()
+            }
+        } else {
+            // Other files -> add filename to prefix
+            let mut route_path = prefix.to_string();
+
+            for component in relative_path.iter() {
+                let comp_str = component.to_str().unwrap_or("");
+
+                if let Some(stem) = Path::new(comp_str).file_stem().and_then(|s| s.to_str()) {
+                    if stem == "index" {
+                        // index.rs -> no additional path
+                        continue;
+                    } else if stem.starts_with('[') && stem.ends_with(']') {
+                        // [id].rs -> :id
+                        let param = &stem[1..stem.len() - 1];
+                        route_path.push_str(&format!("/:{}", param));
+                    } else {
+                        route_path.push_str(&format!("/{}", stem));
+                    }
                 }
             }
-        }
 
-        if route_path.is_empty() {
-            "/".to_string()
-        } else {
-            route_path
+            if route_path.is_empty() {
+                "/".to_string()
+            } else {
+                route_path
+            }
         }
     }
 

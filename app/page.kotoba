@@ -1,86 +1,246 @@
-// ホームぺージ - Kotoba DSL with Densha Process Network
-// このページはKotobaのプロセスネットワークによってレンダリングされます
-
-metadata {
-  title "Densha + Kotoba サンプルアプリ"
-  description "Kotoba統合Denshaフレームワークのデモンストレーション"
-  layout "layout"
-}
-
-template {
-  div class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100" {
-    div class="container mx-auto px-4 py-16" {
-      div class="text-center mb-12" {
-        h1 class="text-5xl font-bold text-gray-900 mb-4" {
-          "🚀 Densha + Kotoba"
-        }
-        p class="text-xl text-gray-600 mb-8" {
-          "プロセスネットワーク駆動のモダンWebフレームワーク"
-        }
-        div class="flex justify-center space-x-4" {
-          a href="/about" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-lg transition-colors" {
-            "詳細を見る"
+{
+  "metadata": {
+    "title": "Densha + Kotoba サンプルアプリ",
+    "description": "Kotoba統合Denshaフレームワークのデモンストレーション",
+    "layout": "layout"
+  },
+  "template": {
+    "type": "div",
+    "attributes": {
+      "class": "min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100"
+    },
+    "children": [
+      {
+        "type": "div",
+        "attributes": {
+          "class": "container mx-auto px-4 py-16"
+        },
+        "children": [
+          {
+            "type": "div",
+            "attributes": {
+              "class": "text-center mb-12"
+            },
+            "children": [
+              {
+                "type": "h1",
+                "attributes": {
+                  "class": "text-5xl font-bold text-gray-900 mb-4"
+                },
+                "children": ["🚀 Densha + Kotoba"]
+              },
+              {
+                "type": "p",
+                "attributes": {
+                  "class": "text-xl text-gray-600 mb-8"
+                },
+                "children": ["プロセスネットワーク駆動のモダンWebフレームワーク"]
+              },
+              {
+                "type": "div",
+                "attributes": {
+                  "class": "flex justify-center space-x-4"
+                },
+                "children": [
+                  {
+                    "type": "a",
+                    "attributes": {
+                      "href": "/about",
+                      "class": "bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-lg transition-colors"
+                    },
+                    "children": ["詳細を見る"]
+                  },
+                  {
+                    "type": "a",
+                    "attributes": {
+                      "href": "/api/hello",
+                      "class": "bg-green-600 hover:bg-green-700 text-white px-8 py-3 rounded-lg transition-colors"
+                    },
+                    "children": ["APIテスト"]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "div",
+            "attributes": {
+              "class": "grid md:grid-cols-3 gap-8 mb-12"
+            },
+            "children": [
+              {
+                "type": "div",
+                "attributes": {
+                  "class": "bg-white rounded-xl shadow-lg p-6"
+                },
+                "children": [
+                  {
+                    "type": "div",
+                    "attributes": {
+                      "class": "text-4xl mb-4"
+                    },
+                    "children": ["📊"]
+                  },
+                  {
+                    "type": "h3",
+                    "attributes": {
+                      "class": "text-xl font-semibold mb-2"
+                    },
+                    "children": ["プロセスネットワーク"]
+                  },
+                  {
+                    "type": "p",
+                    "attributes": {
+                      "class": "text-gray-600"
+                    },
+                    "children": ["dag.jsonnetによるトポロジカルソートで管理される堅牢なアーキテクチャ"]
+                  }
+                ]
+              },
+              {
+                "type": "div",
+                "attributes": {
+                  "class": "bg-white rounded-xl shadow-lg p-6"
+                },
+                "children": [
+                  {
+                    "type": "div",
+                    "attributes": {
+                      "class": "text-4xl mb-4"
+                    },
+                    "children": ["⚡"]
+                  },
+                  {
+                    "type": "h3",
+                    "attributes": {
+                      "class": "text-xl font-semibold mb-2"
+                    },
+                    "children": ["Kotoba統合"]
+                  },
+                  {
+                    "type": "p",
+                    "attributes": {
+                      "class": "text-gray-600"
+                    },
+                    "children": ["Jsonnet, Graph, Rewrite, Storage, Executionを全て統合"]
+                  }
+                ]
+              },
+              {
+                "type": "div",
+                "attributes": {
+                  "class": "bg-white rounded-xl shadow-lg p-6"
+                },
+                "children": [
+                  {
+                    "type": "div",
+                    "attributes": {
+                      "class": "text-4xl mb-4"
+                    },
+                    "children": ["🎨"]
+                  },
+                  {
+                    "type": "h3",
+                    "attributes": {
+                      "class": "text-xl font-semibold mb-2"
+                    },
+                    "children": ["TypeScript生成"]
+                  },
+                  {
+                    "type": "p",
+                    "attributes": {
+                      "class": "text-gray-600"
+                    },
+                    "children": ["Kotoba2TSXによる型安全なReactコンポーネント生成"]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "div",
+            "attributes": {
+              "class": "bg-white rounded-xl shadow-lg p-8"
+            },
+            "children": [
+              {
+                "type": "h2",
+                "attributes": {
+                  "class": "text-2xl font-semibold mb-6 text-center"
+                },
+                "children": ["🚀 クイックスタート"]
+              },
+              {
+                "type": "div",
+                "attributes": {
+                  "class": "grid md:grid-cols-2 gap-6"
+                },
+                "children": [
+                  {
+                    "type": "div",
+                    "attributes": {
+                      "class": "space-y-4"
+                    },
+                    "children": [
+                      {
+                        "type": "h3",
+                        "attributes": {
+                          "class": "text-xl font-semibold"
+                        },
+                        "children": ["開発サーバー起動"]
+                      },
+                      {
+                        "type": "pre",
+                        "attributes": {
+                          "class": "bg-gray-100 p-4 rounded-lg text-sm"
+                        },
+                        "children": ["cargo run --bin densha -- dev"]
+                      },
+                      {
+                        "type": "p",
+                        "attributes": {
+                          "class": "text-gray-600"
+                        },
+                        "children": ["ホットリロード対応の開発サーバーが起動します"]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "div",
+                    "attributes": {
+                      "class": "space-y-4"
+                    },
+                    "children": [
+                      {
+                        "type": "h3",
+                        "attributes": {
+                          "class": "text-xl font-semibold"
+                        },
+                        "children": ["プロジェクト構造"]
+                      },
+                      {
+                        "type": "pre",
+                        "attributes": {
+                          "class": "bg-gray-100 p-4 rounded-lg text-sm"
+                        },
+                        "children": ["├── app/           # ページコンポーネント\\n├── api/           # APIルート\\n├── public/         # 静的ファイル\\n├── dag.jsonnet    # プロセスネットワーク\\n└── densha.jsonnet # 設定"]
+                      },
+                      {
+                        "type": "p",
+                        "attributes": {
+                          "class": "text-gray-600"
+                        },
+                        "children": ["dag.jsonnetによる完全制御された構造"]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
           }
-          a href="/api/hello" class="bg-green-600 hover:bg-green-700 text-white px-8 py-3 rounded-lg transition-colors" {
-            "APIテスト"
-          }
-        }
+        ]
       }
-
-      div class="grid md:grid-cols-3 gap-8 mb-12" {
-        div class="bg-white rounded-xl shadow-lg p-6" {
-          div class="text-4xl mb-4" { "📊" }
-          h3 class="text-xl font-semibold mb-2" { "プロセスネットワーク" }
-          p class="text-gray-600" {
-            "dag.jsonnetによるトポロジカルソートで管理される堅牢なアーキテクチャ"
-          }
-        }
-
-        div class="bg-white rounded-xl shadow-lg p-6" {
-          div class="text-4xl mb-4" { "⚡" }
-          h3 class="text-xl font-semibold mb-2" { "Kotoba統合" }
-          p class="text-gray-600" {
-            "Jsonnet, Graph, Rewrite, Storage, Executionを全て統合"
-          }
-        }
-
-        div class="bg-white rounded-xl shadow-lg p-6" {
-          div class="text-4xl mb-4" { "🎨" }
-          h3 class="text-xl font-semibold mb-2" { "TypeScript生成" }
-          p class="text-gray-600" {
-            "Kotoba2TSXによる型安全なReactコンポーネント生成"
-          }
-        }
-      }
-
-      div class="bg-white rounded-xl shadow-lg p-8" {
-        h2 class="text-3xl font-bold mb-6 text-center" { "🚀 クイックスタート" }
-        div class="grid md:grid-cols-2 gap-6" {
-          div class="space-y-4" {
-            h3 class="text-xl font-semibold" { "開発サーバー起動" }
-            pre class="bg-gray-100 p-4 rounded-lg text-sm" {
-              "cargo run --bin densha -- dev"
-            }
-            p class="text-gray-600" {
-              "ホットリロード対応の開発サーバーが起動します"
-            }
-          }
-          div class="space-y-4" {
-            h3 class="text-xl font-semibold" { "プロジェクト構造" }
-            pre class="bg-gray-100 p-4 rounded-lg text-sm" {
-              "├── app/           # ページコンポーネント\n├── api/           # APIルート\n├── public/         # 静的ファイル\n├── dag.jsonnet    # プロセスネットワーク\n└── densha.jsonnet # 設定"
-            }
-            p class="text-gray-600" {
-              "dag.jsonnetによる完全制御された構造"
-            }
-          }
-        }
-      }
-    }
-  }
-}
-
-script {
-  console.log("🏠 Densha + Kotoba ホームぺージが読み込まれました！");
-  console.log("📊 プロセスネットワーク: ", window.dag_config || "初期化中...");
+    ]
+  },
+  "script": "console.log('🏠 Densha + Kotoba ホームぺージが読み込まれました！'); console.log('📊 プロセスネットワーク: ', window.dag_config || '初期化中...');"
 }

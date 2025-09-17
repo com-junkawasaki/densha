@@ -24,11 +24,11 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Commands {
-    /// Start development server with hot reload
-    Dev {
-        /// Port to run the development server on
-        #[arg(short, long, default_value_t = 3000)]
-        port: u16,
+        /// Start development server with hot reload
+        Dev {
+            /// Port to run the development server on
+            #[arg(short, long, default_value_t = 8100)]
+            port: u16,
 
         /// Host to bind the development server to
         #[arg(long, default_value = "127.0.0.1")]

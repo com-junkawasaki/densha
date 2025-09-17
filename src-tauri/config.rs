@@ -82,7 +82,7 @@ impl Default for ServerConfig {
     fn default() -> Self {
         Self {
             host: "127.0.0.1".to_string(),
-            port: 3000,
+            port: 8100,
             https: false,
             ssl_cert: None,
             ssl_key: None,
@@ -95,12 +95,12 @@ impl Default for DevConfig {
         Self {
             hot_reload: true,
             watch_dirs: vec![
-                "pages".into(),
+                "app".into(),
                 "components".into(),
                 "api".into(),
                 "styles".into(),
             ],
-            port: 3000,
+            port: 8100,
         }
     }
 }

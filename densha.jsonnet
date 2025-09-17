@@ -36,7 +36,7 @@
   // ==========================================
   server: {
     host: "127.0.0.1",
-    port: 3000,
+    port: 8100,
     max_connections: 1000,
     timeout_ms: 30000,
     routes: [

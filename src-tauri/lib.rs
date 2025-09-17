@@ -128,7 +128,7 @@ impl DenshaProcessNetwork {
         let config = Config {
             server: crate::config::ServerConfig {
                 host: "127.0.0.1".to_string(),
-                port: 3000,
+                port: 8100,
                 ..Default::default()
             },
             ..Default::default()
