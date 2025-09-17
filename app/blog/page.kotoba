@@ -1,0 +1,112 @@
+// ブログメインページ - Kotoba Graph処理デモンストレーション
+// KotobaのGraphクエリを使用してブログ記事を管理
+
+metadata {
+  title "ブログ - Densha + Kotoba"
+  description "Kotoba Graph処理によるブログ記事管理"
+  layout "layout"
+}
+
+template {
+  div class="min-h-screen bg-gray-50" {
+    div class="container mx-auto px-4 py-16" {
+      div class="max-w-4xl mx-auto" {
+        h1 class="text-4xl font-bold text-gray-900 mb-8 text-center" {
+          "📝 Densha + Kotoba ブログ"
+        }
+        p class="text-xl text-gray-600 mb-12 text-center" {
+          "Kotoba Graph処理による動的コンテンツ管理"
+        }
+
+        div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12" {
+          div class="bg-white rounded-lg shadow-md p-6" {
+            h3 class="text-xl font-semibold mb-3" {
+              a href="/blog/process-network" class="text-blue-600 hover:text-blue-800" {
+                "プロセスネットワーク入門"
+              }
+            }
+            p class="text-gray-600 mb-4" {
+              "dag.jsonnetによるトポロジカルソートと依存関係管理について詳しく解説します。"
+            }
+            div class="text-sm text-gray-500" { "2024/01/15" }
+          }
+
+          div class="bg-white rounded-lg shadow-md p-6" {
+            h3 class="text-xl font-semibold mb-3" {
+              a href="/blog/kotoba-integration" class="text-blue-600 hover:text-blue-800" {
+                "Kotoba統合の利点"
+              }
+            }
+            p class="text-gray-600 mb-4" {
+              "Jsonnet, Graph, Rewrite, Storage, Executionの統合による開発効率の向上。"
+            }
+            div class="text-sm text-gray-500" { "2024/01/10" }
+          }
+
+          div class="bg-white rounded-lg shadow-md p-6" {
+            h3 class="text-xl font-semibold mb-3" {
+              a href="/blog/typescript-generation" class="text-blue-600 hover:text-blue-800" {
+                "TypeScript自動生成"
+              }
+            }
+            p class="text-gray-600 mb-4" {
+              "Kotoba2TSXによる型安全なReactコンポーネントの自動生成について。"
+            }
+            div class="text-sm text-gray-500" { "2024/01/05" }
+          }
+        }
+
+        div class="bg-white rounded-lg shadow-lg p-8" {
+          h2 class="text-2xl font-semibold mb-6" { "🔍 Graph Queryデモンストレーション" }
+          div class="space-y-4" {
+            div class="border rounded-lg p-4" {
+              h3 class="font-semibold mb-2" { "最近の記事" }
+              pre class="bg-gray-100 p-3 rounded text-sm" {
+                "MATCH (a:Article) WHERE a.published > '2024-01-01'\nRETURN a.title, a.date ORDER BY a.date DESC"
+              }
+            }
+            div class="border rounded-lg p-4" {
+              h3 class="font-semibold mb-2" { "記事数カウント" }
+              pre class="bg-gray-100 p-3 rounded text-sm" {
+                "MATCH (a:Article) RETURN count(a) as total"
+              }
+            }
+            div class="border rounded-lg p-4" {
+              h3 class="font-semibold mb-2" { "カテゴリ別集計" }
+              pre class="bg-gray-100 p-3 rounded text-sm" {
+                "MATCH (a:Article)-[:IN_CATEGORY]->(c:Category)\nRETURN c.name, count(a) ORDER BY count(a) DESC"
+              }
+            }
+          }
+        }
+
+        div class="text-center mt-8" {
+          a href="/" class="bg-gray-600 hover:bg-gray-700 text-white px-6 py-3 rounded-lg transition-colors" {
+            "← ホームに戻る"
+          }
+        }
+      }
+    }
+  }
+}
+
+script {
+  console.log("📝 ブログページが読み込まれました");
+  console.log("📊 Kotoba Graph処理: 記事データをクエリ中...");
+
+  // Graphデータのデモンストレーション
+  const graphData = {
+    articles: [
+      { id: 1, title: "プロセスネットワーク入門", category: "architecture" },
+      { id: 2, title: "Kotoba統合の利点", category: "integration" },
+      { id: 3, title: "TypeScript自動生成", category: "typescript" }
+    ],
+    categories: [
+      { id: "architecture", name: "アーキテクチャ" },
+      { id: "integration", name: "統合" },
+      { id: "typescript", name: "TypeScript" }
+    ]
+  };
+
+  console.log("📈 Graphデータ:", graphData);
+}

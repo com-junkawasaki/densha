@@ -1,0 +1,145 @@
+// 動的ブログ記事ページ - Kotoba Graph Queryデモンストレーション
+// URLパラメータを使用して記事データを取得し表示
+
+metadata {
+  title "ブログ記事 - Densha + Kotoba"
+  description "Kotoba Graph処理による動的コンテンツ表示"
+  layout "layout"
+}
+
+template {
+  div class="min-h-screen bg-white" {
+    div class="container mx-auto px-4 py-16" {
+      div class="max-w-3xl mx-auto" {
+        // 記事ヘッダー
+        div class="mb-8" {
+          div class="text-sm text-gray-500 mb-2" { "2024/01/15" }
+          h1 class="text-4xl font-bold text-gray-900 mb-4" {
+            "{{article.title}}"
+          }
+          div class="flex items-center space-x-4 text-sm text-gray-600" {
+            span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full" {
+              "カテゴリ: {{article.category}}"
+            }
+            span class="bg-green-100 text-green-800 px-3 py-1 rounded-full" {
+              "Kotoba Graph ID: {{article.id}}"
+            }
+          }
+        }
+
+        // 記事本文
+        div class="prose prose-lg max-w-none mb-12" {
+          p class="mb-6" {
+            "{{article.content}}"
+          }
+
+          h2 class="text-2xl font-semibold mb-4" { "Kotoba Graph処理の利点" }
+          ul class="list-disc list-inside space-y-2 mb-6" {
+            li { "型安全なデータモデル" }
+            li { "効率的なクエリ実行" }
+            li { "自動的な依存関係解決" }
+            li { "Merkle DAGによる一貫性保証" }
+          }
+
+          h2 class="text-2xl font-semibold mb-4" { "プロセスネットワークの動作" }
+          p class="mb-4" {
+            "このページは以下のプロセスネットワークを経由してレンダリングされています："
+          }
+
+          div class="bg-gray-50 p-4 rounded-lg mb-6" {
+            div class="space-y-1 text-sm" {
+              div { "1. 🔗 URLパラメータ解析" }
+              div { "2. 📊 Kotoba Graphクエリ実行" }
+              div { "3. 🎨 Kotoba2TSXコンポーネント生成" }
+              div { "4. 🌐 HTTPレスポンス生成" }
+            }
+          }
+
+          blockquote class="border-l-4 border-blue-500 pl-4 italic text-gray-700" {
+            "「プロセスネットワークは、複雑なシステムを単純で管理可能なコンポーネントに分解し、dag.jsonnetによる自動的な依存関係解決を実現します。」"
+          }
+        }
+
+        // 関連記事
+        div class="border-t pt-8 mb-8" {
+          h3 class="text-xl font-semibold mb-4" { "関連記事" }
+          div class="grid md:grid-cols-2 gap-4" {
+            div class="bg-gray-50 p-4 rounded-lg" {
+              h4 class="font-semibold mb-2" {
+                a href="/blog/kotoba-integration" class="text-blue-600 hover:text-blue-800" {
+                  "Kotoba統合の利点"
+                }
+              }
+              p class="text-sm text-gray-600" {
+                "Jsonnet, Graph, Rewrite, Storage, Executionの統合による開発効率の向上。"
+              }
+            }
+            div class="bg-gray-50 p-4 rounded-lg" {
+              h4 class="font-semibold mb-2" {
+                a href="/blog/typescript-generation" class="text-blue-600 hover:text-blue-800" {
+                  "TypeScript自動生成"
+                }
+              }
+              p class="text-sm text-gray-600" {
+                "Kotoba2TSXによる型安全なReactコンポーネントの自動生成について。"
+              }
+            }
+          }
+        }
+
+        // ナビゲーション
+        div class="flex justify-between items-center pt-8 border-t" {
+          a href="/blog" class="text-blue-600 hover:text-blue-800" {
+            "← ブログ一覧に戻る"
+          }
+          a href="/" class="text-gray-600 hover:text-gray-800" {
+            "ホームへ"
+          }
+        }
+      }
+    }
+  }
+}
+
+script {
+  console.log("📄 動的ブログ記事ページが読み込まれました");
+  console.log("🔗 URLパラメータ:", window.location.pathname);
+
+  // Graph Queryのデモンストレーション
+  const articleId = window.location.pathname.split('/').pop();
+  console.log("📊 Graph Query実行中... 記事ID:", articleId);
+
+  // モックデータ（実際はKotoba Graphから取得）
+  const articles = {
+    "process-network": {
+      id: "process-network",
+      title: "プロセスネットワーク入門",
+      category: "アーキテクチャ",
+      content: "プロセスネットワークは、複雑なシステムを管理可能なコンポーネントに分解し、自動的な依存関係解決を実現する革新的なアーキテクチャです。dag.jsonnetによるトポロジカルソートにより、ビルド順序と実行順序が最適化されます。"
+    },
+    "kotoba-integration": {
+      id: "kotoba-integration",
+      title: "Kotoba統合の利点",
+      category: "統合",
+      content: "Kotobaの各コンポーネント（Jsonnet, Graph, Rewrite, Storage, Execution）を統合することで、型安全で高性能なフルスタック開発環境を実現します。各コンポーネントが独立して機能しつつ、プロセスネットワークによって協調動作します。"
+    },
+    "typescript-generation": {
+      id: "typescript-generation",
+      title: "TypeScript自動生成",
+      category: "TypeScript",
+      content: "Kotoba2TSXは、DSLから型安全なTypeScript/Reactコンポーネントを自動生成します。これにより、実行時エラーを大幅に削減し、開発効率を向上させます。"
+    }
+  };
+
+  const article = articles[articleId] || {
+    id: articleId,
+    title: "記事が見つかりません",
+    category: "不明",
+    content: "指定された記事が見つかりませんでした。"
+  };
+
+  console.log("📈 取得した記事データ:", article);
+
+  // テンプレート変数の設定（実際のフレームワークでは自動的に行われる）
+  window.article = article;
+}

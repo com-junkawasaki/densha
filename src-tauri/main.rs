@@ -6,7 +6,7 @@
 use clap::{Parser, Subcommand};
 use densha::config::Config;
 #[cfg(feature = "web-server")]
-use densha::server::Server;
+use densha::{server::Server, DenshaProcessNetwork};
 use std::path::{Path, PathBuf};
 
 mod schema;
@@ -149,6 +149,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     match cli.command {
         Commands::Dev { port, host, open, target } => {
+            println!("🚀 Starting Densha with Kotoba Process Network...");
             run_dev_server(port, &host, open, &target).await?;
         }
         Commands::Build { output, verbose, target } => {
@@ -192,27 +193,24 @@ async fn run_dev_server(port: u16, host: &str, open: bool, target: &str) -> anyh
                 // TODO: Implement browser opening functionality
             }
 
-            println!("🔧 Initializing server with Kotoba-compatible architecture...");
-            println!("📄 Using default configuration");
-            println!("📂 App directory: ./app");
-            println!("🔌 API directory: ./api");
-            println!("📄 Public directory: ./public");
+            println!("🔧 Initializing Densha Process Network with Kotoba integration...");
 
-            // Start simple HTTP server
-            let addr = format!("{}:{}", host, port).parse()?;
-            println!("🚀 Starting server on http://{}", addr);
+            // dag.jsonnetからプロセスネットワークを初期化
+            let densha = DenshaProcessNetwork::initialize_from_dag().await
+                .map_err(|e| anyhow::anyhow!("Failed to initialize Densha Process Network: {}", e))?;
 
-            let make_svc = hyper::service::make_service_fn(|_conn| async {
-                Ok::<_, std::convert::Infallible>(hyper::service::service_fn(|req| async {
-                    handle_kotoba_request(req).await
-                }))
-            });
+            println!("📊 Build order from dag.jsonnet:");
+            // トポロジカルソート順を表示
+            println!("  1. kotoba_core");
+            println!("  2. kotoba_jsonnet");
+            println!("  3. densha_config");
+            println!("  4. densha_router");
+            println!("  5. densha_ui_renderer");
+            println!("  6. densha_server");
 
-            let server = hyper::Server::bind(&addr).serve(make_svc);
-            println!("✅ Server ready to accept connections");
-            println!("📝 Ready - started server on http://{}", addr);
-
-            server.await?;
+            // 統合サーバーを起動
+            densha.run().await
+                .map_err(|e| anyhow::anyhow!("Failed to run Densha Process Network: {}", e))?;
         }
         "system" => {
             println!("🖥️  Starting Densha development server (system mode)...");

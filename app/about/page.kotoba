@@ -1,0 +1,97 @@
+// Aboutページ - Densha + Kotobaの詳細説明
+// Kotobaのプロセスネットワーク機能をデモンストレーション
+
+metadata {
+  title "About - Densha + Kotoba"
+  description "Kotoba統合フレームワークの詳細な説明"
+  layout "layout"
+}
+
+template {
+  div class="min-h-screen bg-white" {
+    div class="container mx-auto px-4 py-16" {
+      div class="max-w-4xl mx-auto" {
+        h1 class="text-4xl font-bold text-gray-900 mb-8 text-center" {
+          "📚 Densha + Kotoba について"
+        }
+
+        div class="mb-12" {
+          h2 class="text-2xl font-semibold mb-4" { "🎯 何ができるか" }
+          div class="grid md:grid-cols-2 gap-6" {
+            div class="bg-blue-50 p-6 rounded-lg" {
+              h3 class="text-lg font-semibold mb-2" { "プロセスネットワーク" }
+              p class="text-gray-700" {
+                "dag.jsonnetによるトポロジカルソートで管理される堅牢なアーキテクチャ。依存関係の自動解決とビルド順序の最適化を実現。"
+              }
+            }
+            div class="bg-green-50 p-6 rounded-lg" {
+              h3 class="text-lg font-semibold mb-2" { "Kotoba統合" }
+              p class="text-gray-700" {
+                "Jsonnet, Graph処理, Rewriteエンジン, Storage, Executionを全て統合。型安全で高性能なフルスタック開発。"
+              }
+            }
+            div class="bg-purple-50 p-6 rounded-lg" {
+              h3 class="text-lg font-semibold mb-2" { "TypeScript生成" }
+              p class="text-gray-700" {
+                "Kotoba2TSXによる自動コード生成。型安全なReactコンポーネントをDSLから直接生成。"
+              }
+            }
+            div class="bg-orange-50 p-6 rounded-lg" {
+              h3 class="text-lg font-semibold mb-2" { "高速開発" }
+              p class="text-gray-700" {
+                "ホットリロード対応の開発サーバー。設定変更時に即時反映され、開発効率を最大化。"
+              }
+            }
+          }
+        }
+
+        div class="mb-12" {
+          h2 class="text-2xl font-semibold mb-4" { "🏗️ アーキテクチャ" }
+          div class="bg-gray-50 p-6 rounded-lg" {
+            h3 class="text-lg font-semibold mb-4" { "プロセスネットワークの流れ" }
+            div class="space-y-2 text-sm" {
+              div { "1. 📄 densha.jsonnet - 設定読み込み" }
+              div { "2. 📊 dag.jsonnet - トポロジカルソート" }
+              div { "3. 🔧 kotoba-core - 基盤初期化" }
+              div { "4. ⚙️ kotoba-kotobas - 設定パーサー" }
+              div { "5. 🎨 kotoba2tsx - UI生成" }
+              div { "6. 🌐 kotoba-server - HTTPサーバー" }
+              div { "7. 🚀 densha-main - 統合実行" }
+            }
+          }
+        }
+
+        div class="mb-12" {
+          h2 class="text-2xl font-semibold mb-4" { "📁 プロジェクト構造" }
+          pre class="bg-gray-900 text-green-400 p-6 rounded-lg overflow-x-auto text-sm" {
+            "densha-app/
+├── app/                    # ページコンポーネント (.kotoba)
+│   ├── page.kotoba        # ホームぺージ
+│   ├── layout.kotoba      # 共通レイアウト
+│   └── about/
+│       └── page.kotoba    # Aboutページ
+├── api/                    # APIルート (.kotoba)
+│   └── hello/
+│       └── route.kotoba   # APIエンドポイント
+├── public/                 # 静的ファイル
+│   └── globals.css        # グローバルスタイル
+├── dag.jsonnet           # プロセスネットワーク定義
+├── densha.jsonnet        # 設定ファイル
+└── Cargo.toml            # Rust依存関係"
+          }
+        }
+
+        div class="text-center" {
+          a href="/" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-lg transition-colors" {
+            "← ホームに戻る"
+          }
+        }
+      }
+    }
+  }
+}
+
+script {
+  console.log("📚 Aboutページが読み込まれました");
+  console.log("🔧 Kotobaプロセスネットワーク: 正常動作中");
+}

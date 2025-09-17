@@ -1,0 +1,112 @@
+// APIルート: /api/hello - Kotoba統合API
+// Kotobaのプロセスネットワークを介して実行されるサーバーレス関数
+
+export async function GET(request) {
+  // KotobaのGraph処理を使用してデータを取得
+  const graphData = {
+    nodes: [
+      { id: "user", type: "Person", name: "World" },
+      { id: "greeting", type: "Message", text: "Hello" }
+    ],
+    edges: [
+      { from: "greeting", to: "user", type: "ADDRESSES" }
+    ]
+  };
+
+  return {
+    status: 200,
+    json: {
+      message: "Hello from Densha + Kotoba API!",
+      method: request.method,
+      timestamp: new Date().toISOString(),
+      url: request.url,
+      graph: graphData,
+      process_network: {
+        status: "active",
+        nodes_processed: 14,
+        dag_version: "1.0.0"
+      },
+      framework: "densha-kotoba-integrated"
+    }
+  };
+}
+
+export async function POST(request) {
+  const body = await request.json();
+
+  // KotobaのStorage処理をシミュレート
+  const stored = {
+    id: Math.random().toString(36).substr(2, 9),
+    data: body,
+    timestamp: new Date().toISOString(),
+    stored_in: "kotoba-merkle-dag"
+  };
+
+  return {
+    status: 201,
+    json: {
+      message: "Data stored successfully!",
+      stored: stored,
+      method: request.method,
+      process_network: {
+        storage_engine: "merkle-dag",
+        consistency: "mvcc",
+        hash: "sha256-" + Math.random().toString(36).substr(2, 16)
+      }
+    }
+  };
+}
+
+export async function PUT(request) {
+  const body = await request.json();
+
+  // KotobaのRewrite処理をシミュレート
+  const rewritten = {
+    original: body,
+    rewritten: {
+      ...body,
+      processed_by: "kotoba-dpo-rewriter",
+      rewrite_rules: ["normalize", "optimize", "validate"],
+      timestamp: new Date().toISOString()
+    }
+  };
+
+  return {
+    status: 200,
+    json: {
+      message: "Data rewritten successfully!",
+      result: rewritten,
+      method: request.method,
+      process_network: {
+        rewrite_engine: "dpo",
+        rules_applied: 3,
+        performance: "optimized"
+      }
+    }
+  };
+}
+
+export default async function handler(request) {
+  // デフォルトハンドラー - 全てのメソッドに対応
+  return {
+    status: 200,
+    json: {
+      message: "Default handler from Densha + Kotoba!",
+      method: request.method,
+      supported_methods: ["GET", "POST", "PUT"],
+      framework: "densha-kotoba-integrated",
+      process_network: {
+        status: "running",
+        components: [
+          "kotoba-core",
+          "kotoba-jsonnet",
+          "kotoba-graph",
+          "kotoba-storage",
+          "kotoba-execution",
+          "kotoba-rewrite",
+          "kotoba-server"
+        ]
+      }
+    }
+  };
+}
