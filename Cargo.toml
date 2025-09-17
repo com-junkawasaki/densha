@@ -81,7 +81,7 @@ kotoba-graph = "0.1.16"
 # kotoba-server removed temporarily - using mock implementation
 
 [features]
-default = ["web-server", "kotoba-core", "rocksdb"]
+default = ["web-server", "kotoba-core"]
 web-server = ["hyper", "tower", "tower-http", "http"]
 tauri-app = ["tauri", "tauri-build", "tauri-plugin-shell", "tauri-plugin-fs", "tauri-plugin-dialog"]
 # kotoba-routing removed - not published yet
