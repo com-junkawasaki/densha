@@ -54,36 +54,8 @@ impl KotobaValidator {
     }
 
     /// Legacy method for backward compatibility (now uses Kotobas)
-// Removed: validate_jsonnet and validate_dsl methods - Jsonnet support removed
-
+    // Removed: validate_jsonnet and validate_dsl methods - Jsonnet support removed
     // Removed: parse_and_validate_with_kotoba - Jsonnet support removed
-        // Use kotoba-jsonnet to parse the DSL content
-        // kotoba-jsonnet自体がDSLなので、直接Jsonnetとして扱う
-
-        // First try to parse as Jsonnet using kotoba-jsonnet
-        match self.try_parse_with_jsonnet(content) {
-            Ok(json_value) => {
-                // Successfully parsed, now validate against schema
-                self.validate_json_value(json_value)
-            }
-            Err(_) => {
-                // If Jsonnet parsing fails, try basic DSL parsing
-                if content.contains("template {") || content.contains("metadata {") {
-                    match self.parse_basic_dsl(content) {
-                        Ok(json_value) => self.validate_json_value(json_value),
-                        Err(e) => ValidationResult {
-                            is_valid: false,
-                            errors: vec![format!("DSL parsing failed: {}", e)],
-                        },
-                    }
-                } else {
-                    ValidationResult {
-                        is_valid: false,
-                        errors: vec!["Content is not valid DSL/Jsonnet".to_string()],
-                    }
-                }
-            }
-        }
     }
 
     fn try_parse_with_jsonnet(&self, content: &str) -> anyhow::Result<Value> {
