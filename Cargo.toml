@@ -1,6 +1,6 @@
 [package]
 name = "densha"
-version = "0.1.3"
+version = "0.1.4"
 edition = "2021"
 description = "Next.js-like web application framework built with Kotoba"
 authors = ["Jun Kawasaki <jun784@example.com>"]
