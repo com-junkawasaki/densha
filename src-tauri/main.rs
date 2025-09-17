@@ -249,10 +249,56 @@ async fn handle_kotoba_request(_req: hyper::Request<hyper::Body>) -> Result<hype
     println!("⚠️  Kotoba request handling - placeholder (kotoba-server integration pending)");
 
     // Placeholder response
-                Ok(hyper::Response::builder()
-                    .status(hyper::StatusCode::OK)
+    Ok(hyper::Response::builder()
+        .status(hyper::StatusCode::OK)
         .body(hyper::Body::from("Kotoba request handling coming soon..."))
-                    .unwrap())
+        .unwrap())
+}
+
+/// Stub implementations for missing functions
+async fn run_build(_output: &str, _verbose: bool, _target: &str) -> anyhow::Result<()> {
+    println!("🚧 Build functionality not yet implemented");
+    Ok(())
+}
+
+async fn run_production_server(_port: u16, _host: &str, _dir: &str) -> anyhow::Result<()> {
+    println!("🚧 Production server not yet implemented");
+    Ok(())
+}
+
+async fn run_init(_name: Option<String>, _template: &str, _skip_install: bool) -> anyhow::Result<()> {
+    println!("🚧 Init functionality not yet implemented");
+    Ok(())
+}
+
+async fn run_export(_output: &str, _verbose: bool, _target: &str) -> anyhow::Result<()> {
+    println!("🚧 Export functionality not yet implemented");
+    Ok(())
+}
+
+async fn run_lint(_fix: bool, _path: &str) -> anyhow::Result<()> {
+    println!("🚧 Lint functionality not yet implemented");
+    Ok(())
+}
+
+async fn run_telemetry(_enable: bool, _disable: bool, _status: bool) -> anyhow::Result<()> {
+    println!("🚧 Telemetry functionality not yet implemented");
+    Ok(())
+}
+
+async fn run_validate(_paths: Vec<String>, _strict: bool) -> anyhow::Result<()> {
+    println!("🚧 Validate functionality not yet implemented");
+    Ok(())
+}
+
+async fn run_info() -> anyhow::Result<()> {
+    println!("ℹ️  Densha Information");
+    println!("=====================");
+    println!("🏷️  Framework: Densha");
+    println!("📝 Description: Next.js-like web framework built with Kotoba");
+    println!("🏗️  Version: 0.1.3");
+    println!("🔧 Architecture: Process Network Graph Model");
+    Ok(())
 }
 
 // ==========================================
@@ -291,5 +337,42 @@ async fn handle_static_file(_path: &str) -> Result<hyper::Response<hyper::Body>,
 async fn run_validate(_paths: Vec<String>, _strict: bool) -> anyhow::Result<()> {
     println!("⚠️  Validation feature - placeholder (schema module excluded from package)");
     println!("Validation functionality will be re-implemented when schema validation is needed.");
+    Ok(())
+}
+
+/// Placeholder functions for missing CLI commands
+async fn run_build(_output: &str, _verbose: bool, _target: &str) -> anyhow::Result<()> {
+    println!("⚠️  Build command - placeholder (not implemented yet)");
+    Ok(())
+}
+
+async fn run_production_server(_port: u16, _host: &str, _dir: &str) -> anyhow::Result<()> {
+    println!("⚠️  Production server - placeholder (not implemented yet)");
+    Ok(())
+}
+
+async fn run_init(_name: &str, _template: &str, _skip_install: bool) -> anyhow::Result<()> {
+    println!("⚠️  Init command - placeholder (not implemented yet)");
+    Ok(())
+}
+
+async fn run_export(_output: &str, _verbose: bool, _target: &str) -> anyhow::Result<()> {
+    println!("⚠️  Export command - placeholder (not implemented yet)");
+    Ok(())
+}
+
+async fn run_lint(_fix: bool, _path: &str) -> anyhow::Result<()> {
+    println!("⚠️  Lint command - placeholder (not implemented yet)");
+    Ok(())
+}
+
+async fn run_telemetry(_enable: bool, _disable: bool, _status: bool) -> anyhow::Result<()> {
+    println!("⚠️  Telemetry command - placeholder (not implemented yet)");
+    Ok(())
+}
+
+async fn run_info() -> anyhow::Result<()> {
+    println!("⚠️  Info command - placeholder (not implemented yet)");
+    println!("Densha v0.1.3 - Next.js-like web application framework built with Kotoba");
     Ok(())
 }
