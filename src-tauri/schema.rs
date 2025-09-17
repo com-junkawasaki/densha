@@ -17,27 +17,16 @@ pub struct ValidationResult {
     pub errors: Vec<String>,
 }
 
-/// Schema validator for Kotoba templates
+/// Schema validator for Kotoba templates (simplified)
 pub struct KotobaValidator {
-    dsl_schema: Value,
-    api_schema: Value,
+    // Removed: dsl_schema, api_schema - Jsonnet support removed
 }
 
 impl KotobaValidator {
-    /// Create a new validator with built-in schemas
+    /// Create a new validator (simplified)
     pub fn new() -> anyhow::Result<Self> {
-        // Load DSL schema (Jsonnet is a DSL)
-        let dsl_schema_content = include_str!("../schemas/kotoba-dsl.schema.json");
-        let dsl_schema: Value = serde_json::from_str(dsl_schema_content)?;
-
-        // Load API schema (JavaScript export functions)
-        let api_schema_content = include_str!("../schemas/kotoba-api.schema.json");
-        let api_schema: Value = serde_json::from_str(api_schema_content)?;
-
-        Ok(KotobaValidator {
-            dsl_schema,
-            api_schema,
-        })
+        // Removed: schema loading - Jsonnet support removed
+        Ok(KotobaValidator {})
     }
 
     /// Validate a .kotoba file (Kotobas Only)
@@ -65,18 +54,9 @@ impl KotobaValidator {
     }
 
     /// Legacy method for backward compatibility (now uses Kotobas)
-    pub fn validate_jsonnet(&self, content: &str) -> ValidationResult {
-        // Jsonnet support removed - redirect to Kotobas validation
-        self.validate_kotoba(content)
-    }
+// Removed: validate_jsonnet and validate_dsl methods - Jsonnet support removed
 
-    /// Legacy method for backward compatibility
-    pub fn validate_dsl(&self, content: &str) -> ValidationResult {
-        self.validate_kotoba(content)
-    }
-
-    #[cfg(feature = "dsl-parser")]
-    fn parse_and_validate_with_kotoba(&self, content: &str) -> ValidationResult {
+    // Removed: parse_and_validate_with_kotoba - Jsonnet support removed
         // Use kotoba-jsonnet to parse the DSL content
         // kotoba-jsonnet自体がDSLなので、直接Jsonnetとして扱う
 

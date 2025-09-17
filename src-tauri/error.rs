@@ -49,6 +49,36 @@ impl From<hyper::Error> for DenshaError {
     }
 }
 
+impl From<serde_json::Error> for DenshaError {
+    fn from(err: serde_json::Error) -> Self {
+        DenshaError::Runtime(format!("JSON error: {}", err))
+    }
+}
+
+impl From<handlebars::TemplateError> for DenshaError {
+    fn from(err: handlebars::TemplateError) -> Self {
+        DenshaError::Template(format!("Handlebars template error: {}", err))
+    }
+}
+
+impl From<handlebars::RenderError> for DenshaError {
+    fn from(err: handlebars::RenderError) -> Self {
+        DenshaError::Template(format!("Handlebars render error: {}", err))
+    }
+}
+
+impl From<&str> for DenshaError {
+    fn from(err: &str) -> Self {
+        DenshaError::Runtime(err.to_string())
+    }
+}
+
+impl From<String> for DenshaError {
+    fn from(err: String) -> Self {
+        DenshaError::Runtime(err)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

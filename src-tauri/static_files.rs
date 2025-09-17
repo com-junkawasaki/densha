@@ -234,15 +234,14 @@ impl AssetPipeline {
 pub struct ImageOptimizer {
     /// Quality setting (0-100)
     quality: u8,
-    /// Output formats to generate
-    formats: Vec<String>,
+    // Removed: formats - unused field
 }
 
 impl ImageOptimizer {
     pub fn new() -> Self {
         Self {
             quality: 80,
-            formats: vec!["webp".to_string(), "avif".to_string()],
+            // Removed: formats - unused field
         }
     }
 

@@ -70,18 +70,23 @@ tauri-plugin-dialog = { version = "2.0", optional = true }
 # Strongly integrated with Kotoba ecosystem for process network model
 kotoba-core = { path = "../kotoba/crates/kotoba-core" }
 kotoba-graph = { path = "../kotoba/crates/kotoba-graph" }
-kotoba-storage = { path = "../kotoba/crates/kotoba-storage" }
-kotoba-execution = { path = "../kotoba/crates/kotoba-execution" }
-kotoba-rewrite = { path = "../kotoba/crates/kotoba-rewrite" }
+# kotoba-storage removed - compilation issues
+# kotoba-execution removed - compilation issues
+# kotoba-rewrite removed - compilation issues
 # kotoba-jsonnet removed - using kotobas only
 kotoba-kotobas = { path = "../kotoba/crates/kotoba-kotobas" }
 # kotoba-workflow removed temporarily due to compilation issues
 # kotoba-routing removed temporarily due to workflow dependencies
+# kotoba-routing integrated - simplified version without workflow deps
+kotoba-routing = { path = "../kotoba/crates/kotoba-routing" }
+# kotoba-server integrated - using existing HTTP and frontend implementations
+kotoba-server = { path = "../kotoba/crates/kotoba-server" }
 
 [features]
-default = ["web-server", "kotoba-core", "rocksdb"]
+default = ["web-server", "kotoba-core", "rocksdb", "kotoba-routing"]
 web-server = ["hyper", "tower", "tower-http", "http"]
 tauri-app = ["tauri", "tauri-build", "tauri-plugin-shell", "tauri-plugin-fs", "tauri-plugin-dialog"]
+kotoba-routing = []
 # Kotoba integration is now always enabled
 kotoba-core = []  # Always enabled for process network model
 # Legacy features for backward compatibility

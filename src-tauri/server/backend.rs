@@ -5,8 +5,11 @@
 
 use async_trait::async_trait;
 use crate::config::Config;
-use crate::Result;
+use crate::error::DenshaError;
 use hyper::{Body, Request, Response};
+
+/// Result type alias for backend operations
+pub type Result<T> = std::result::Result<T, DenshaError>;
 
 /// Server backend trait for handling HTTP requests
 #[async_trait]
@@ -128,7 +131,7 @@ impl BackendManager {
             backend.handle_request(req).await
         } else {
             // This should never happen as we always have at least the standard backend
-            Err(Box::new(crate::error::DenshaError::Runtime("No backends available".to_string())))
+            Err(crate::error::DenshaError::Runtime("No backends available".to_string()))
         }
     }
 
