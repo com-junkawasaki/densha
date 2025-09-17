@@ -16,7 +16,7 @@ export async function GET(request) {
   return {
     status: 200,
     json: {
-      message: "Hello from Densha + Kotoba API!",
+      message: "Hello from Densha + Kotobas API!",
       method: request.method,
       timestamp: new Date().toISOString(),
       url: request.url,
@@ -91,15 +91,15 @@ export default async function handler(request) {
   return {
     status: 200,
     json: {
-      message: "Default handler from Densha + Kotoba!",
+      message: "Default handler from Densha + Kotobas!",
       method: request.method,
       supported_methods: ["GET", "POST", "PUT"],
-      framework: "densha-kotoba-integrated",
+      framework: "densha-kotobas-integrated",
       process_network: {
         status: "running",
         components: [
           "kotoba-core",
-          "kotoba-jsonnet",
+          "kotoba-kotobas",
           "kotoba-graph",
           "kotoba-storage",
           "kotoba-execution",

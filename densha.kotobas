@@ -1,0 +1,134 @@
+{
+  "metadata": {
+    "title": "Densha Configuration - Kotobas Only",
+    "description": "Kotobas統合設定ファイル - Jsonnetを使用せずに全てKotobasで構成",
+    "version": "1.0.0",
+    "framework": "densha-kotobas"
+  },
+  "densha": {
+    "name": "densha-kotobas-app",
+    "version": "0.1.2",
+    "framework": "kotobas-integrated",
+    "build_system": "process-network",
+    "process_network_enabled": true
+  },
+  "kotoba": {
+    "version": "0.1.1",
+    "features": [
+      "core",
+      "graph-processing",
+      "kotobas-parsing",
+      "tsx-generation",
+      "server-integration",
+      "rewrite-engine",
+      "storage-merkle"
+    ],
+    "strong_integration": true
+  },
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8100,
+    "max_connections": 1000,
+    "timeout_ms": 30000,
+    "routes": [
+      {
+        "pattern": "/api/*",
+        "handler": "api_handler",
+        "middleware": ["cors", "auth", "rate_limit"],
+        "methods": ["GET", "POST", "PUT", "DELETE"]
+      },
+      {
+        "pattern": "/_next/*",
+        "handler": "static_handler",
+        "middleware": ["cache"],
+        "methods": ["GET"]
+      },
+      {
+        "pattern": "/*",
+        "handler": "page_handler",
+        "middleware": ["logger"],
+        "methods": ["GET"]
+      }
+    ]
+  },
+  "process_network": {
+    "nodes": [
+      {
+        "id": "kotoba_core",
+        "name": "Kotoba Core",
+        "type": "foundation",
+        "description": "基盤となるKotobaコア機能"
+      },
+      {
+        "id": "kotoba_kotobas",
+        "name": "Kotoba Kotobas",
+        "type": "configuration",
+        "description": "Kotobas設定パーサー"
+      },
+      {
+        "id": "kotoba2tsx",
+        "name": "Kotoba to TSX",
+        "type": "codegen",
+        "description": "TypeScript/TSXコード生成"
+      },
+      {
+        "id": "densha_config",
+        "name": "Densha Config",
+        "type": "config",
+        "description": "Densha設定管理"
+      },
+      {
+        "id": "densha_router",
+        "name": "Densha Router",
+        "type": "routing",
+        "description": "ファイルベースルーティング"
+      },
+      {
+        "id": "densha_ui_renderer",
+        "name": "Densha UI Renderer",
+        "type": "rendering",
+        "description": "Kotobasテンプレートレンダリング"
+      },
+      {
+        "id": "densha_server",
+        "name": "Densha Server",
+        "type": "server",
+        "description": "HTTPサーバー"
+      }
+    ],
+    "edges": [
+      {"from": "kotoba_core", "to": "kotoba_kotobas"},
+      {"from": "kotoba_core", "to": "kotoba2tsx"},
+      {"from": "kotoba_kotobas", "to": "densha_config"},
+      {"from": "densha_config", "to": "densha_router"},
+      {"from": "densha_config", "to": "densha_ui_renderer"},
+      {"from": "densha_router", "to": "densha_server"},
+      {"from": "densha_ui_renderer", "to": "densha_server"}
+    ],
+    "topological_order": [
+      "kotoba_core",
+      "kotoba_kotobas",
+      "kotoba2tsx",
+      "densha_config",
+      "densha_router",
+      "densha_ui_renderer",
+      "densha_server"
+    ]
+  },
+  "build": {
+    "output_dir": ".densha",
+    "source_maps": true,
+    "minify": false,
+    "target": "web"
+  },
+  "development": {
+    "hot_reload": true,
+    "port": 8100,
+    "host": "127.0.0.1",
+    "watch_dirs": [
+      "app",
+      "api",
+      "public"
+    ]
+  }
+}

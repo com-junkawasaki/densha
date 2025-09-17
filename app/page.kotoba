@@ -93,7 +93,7 @@
                     "attributes": {
                       "class": "text-gray-600"
                     },
-                    "children": ["dag.jsonnetによるトポロジカルソートで管理される堅牢なアーキテクチャ"]
+                    "children": ["densha.kotobasによるトポロジカルソートで管理される堅牢なアーキテクチャ"]
                   }
                 ]
               },
@@ -122,7 +122,7 @@
                     "attributes": {
                       "class": "text-gray-600"
                     },
-                    "children": ["Jsonnet, Graph, Rewrite, Storage, Executionを全て統合"]
+                    "children": ["Kotobas, Graph, Rewrite, Storage, Executionを全て統合"]
                   }
                 ]
               },
@@ -223,14 +223,14 @@
                         "attributes": {
                           "class": "bg-gray-100 p-4 rounded-lg text-sm"
                         },
-                        "children": ["├── app/           # ページコンポーネント\\n├── api/           # APIルート\\n├── public/         # 静的ファイル\\n├── dag.jsonnet    # プロセスネットワーク\\n└── densha.jsonnet # 設定"]
+                        "children": ["├── app/           # ページコンポーネント\\n├── api/           # APIルート\\n├── public/         # 静的ファイル\\n├── densha.kotobas # 設定\\n└── process-network/ # プロセスネットワーク"]
                       },
                       {
                         "type": "p",
                         "attributes": {
                           "class": "text-gray-600"
                         },
-                        "children": ["dag.jsonnetによる完全制御された構造"]
+                        "children": ["densha.kotobasによる完全制御された構造"]
                       }
                     ]
                   }
@@ -242,5 +242,5 @@
       }
     ]
   },
-  "script": "console.log('🏠 Densha + Kotoba ホームぺージが読み込まれました！'); console.log('📊 プロセスネットワーク: ', window.dag_config || '初期化中...');"
+  "script": "console.log('🏠 Densha + Kotobas ホームぺージが読み込まれました！'); console.log('📊 プロセスネットワーク: ', window.dag_config || '初期化中...');"
 }

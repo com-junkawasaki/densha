@@ -195,14 +195,14 @@ async fn run_dev_server(port: u16, host: &str, open: bool, target: &str) -> anyh
 
             println!("🔧 Initializing Densha Process Network with Kotoba integration...");
 
-            // dag.jsonnetからプロセスネットワークを初期化
+            // densha.kotobasからプロセスネットワークを初期化
             let densha = DenshaProcessNetwork::initialize_from_dag().await
                 .map_err(|e| anyhow::anyhow!("Failed to initialize Densha Process Network: {}", e))?;
 
-            println!("📊 Build order from dag.jsonnet:");
+            println!("📊 Build order from densha.kotobas:");
             // トポロジカルソート順を表示
             println!("  1. kotoba_core");
-            println!("  2. kotoba_jsonnet");
+            println!("  2. kotoba_kotobas");
             println!("  3. densha_config");
             println!("  4. densha_router");
             println!("  5. densha_ui_renderer");
@@ -426,26 +426,14 @@ async fn execute_api_handler(_handler_code: &str, req: hyper::Request<hyper::Bod
 /// Handle page requests
 #[cfg(feature = "web-server")]
 async fn handle_page_request(path: &str) -> Result<hyper::Response<hyper::Body>, std::convert::Infallible> {
-    // Try to find corresponding files in order: .jsonnet, .kotoba, .kotoba
-    let jsonnet_path = if path == "/" {
-        "app/page.jsonnet"
-    } else {
-        &format!("app{}/page.jsonnet", path)
-    };
-
+    // Try to find corresponding .kotoba file (Kotobas only)
     let kotoba_path = if path == "/" {
         "app/page.kotoba"
     } else {
         &format!("app{}/page.kotoba", path)
     };
 
-
-    // Try JSONnet first
-    if std::path::Path::new(jsonnet_path).exists() {
-        return process_jsonnet_page(jsonnet_path).await;
-    }
-
-    // Try Kotoba next
+    // Try Kotoba file
     if std::path::Path::new(kotoba_path).exists() {
         return process_kotoba_page(kotoba_path).await;
     }
@@ -455,9 +443,7 @@ async fn handle_page_request(path: &str) -> Result<hyper::Response<hyper::Body>,
 }
 
 /// Process JSONnet page template
-async fn process_jsonnet_page(jsonnet_path: &str) -> Result<hyper::Response<hyper::Body>, std::convert::Infallible> {
-    process_template_file(jsonnet_path, "JSONnet").await
-}
+// Removed: process_jsonnet_page - Jsonnet support removed
 
 /// Process Kotoba page template
 async fn process_kotoba_page(kotoba_path: &str) -> Result<hyper::Response<hyper::Body>, std::convert::Infallible> {
@@ -807,7 +793,7 @@ async fn build_pages(output_dir: &PathBuf, verbose: bool) -> anyhow::Result<()> 
         let path = entry.path();
 
         if let Some(extension) = path.extension() {
-            if extension == "kotoba" || extension == "jsonnet" {
+            if extension == "kotoba" {
                 let relative_path = path.strip_prefix(&app_dir)?;
                 if verbose {
                     println!("📄 Processing: {}", relative_path.display());
@@ -1678,7 +1664,7 @@ async fn run_validate(paths: Vec<String>, strict: bool) -> anyhow::Result<()> {
         if path.is_file() {
             // Validate single file
             if let Some(extension) = path.extension() {
-                if extension == "kotoba" || extension == "jsonnet" {
+                if extension == "kotoba" {
                     total_files += 1;
                     let result = validator.validate_file(&path).map_err(|e| anyhow::anyhow!("Validation failed: {}", e))?;
                     print_validation_result(&path, &result);
@@ -1696,7 +1682,7 @@ async fn run_validate(paths: Vec<String>, strict: bool) -> anyhow::Result<()> {
             for entry in walkdir::WalkDir::new(&path).into_iter().filter_map(|e| e.ok()) {
                 let entry_path = entry.path();
                 if let Some(extension) = entry_path.extension() {
-                    if extension == "kotoba" || extension == "jsonnet" {
+                    if extension == "kotoba" {
                         total_files += 1;
                         files_found += 1;
 

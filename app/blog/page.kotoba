@@ -26,7 +26,7 @@ template {
               }
             }
             p class="text-gray-600 mb-4" {
-              "dag.jsonnetによるトポロジカルソートと依存関係管理について詳しく解説します。"
+              "densha.kotobasによるプロセスネットワークと依存関係管理について詳しく解説します。"
             }
             div class="text-sm text-gray-500" { "2024/01/15" }
           }

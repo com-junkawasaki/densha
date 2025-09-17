@@ -21,7 +21,7 @@ template {
             div class="bg-blue-50 p-6 rounded-lg" {
               h3 class="text-lg font-semibold mb-2" { "プロセスネットワーク" }
               p class="text-gray-700" {
-                "dag.jsonnetによるトポロジカルソートで管理される堅牢なアーキテクチャ。依存関係の自動解決とビルド順序の最適化を実現。"
+                "densha.kotobasによるトポロジカルソートで管理される堅牢なアーキテクチャ。依存関係の自動解決とビルド順序の最適化を実現。"
               }
             }
             div class="bg-green-50 p-6 rounded-lg" {
@@ -50,8 +50,8 @@ template {
           div class="bg-gray-50 p-6 rounded-lg" {
             h3 class="text-lg font-semibold mb-4" { "プロセスネットワークの流れ" }
             div class="space-y-2 text-sm" {
-              div { "1. 📄 densha.jsonnet - 設定読み込み" }
-              div { "2. 📊 dag.jsonnet - トポロジカルソート" }
+              div { "1. 📄 densha.kotobas - 設定読み込み" }
+              div { "2. 📊 densha.kotobas - プロセスネットワーク" }
               div { "3. 🔧 kotoba-core - 基盤初期化" }
               div { "4. ⚙️ kotoba-kotobas - 設定パーサー" }
               div { "5. 🎨 kotoba2tsx - UI生成" }
@@ -75,8 +75,7 @@ template {
 │       └── route.kotoba   # APIエンドポイント
 ├── public/                 # 静的ファイル
 │   └── globals.css        # グローバルスタイル
-├── dag.jsonnet           # プロセスネットワーク定義
-├── densha.jsonnet        # 設定ファイル
+├── densha.kotobas        # 設定ファイル
 └── Cargo.toml            # Rust依存関係"
           }
         }

@@ -151,7 +151,7 @@ Densha automatically detects file type and applies appropriate validation:
 - **Format**: Kotoba DSL (JSON-based)
 - **Schema**: `kotoba-dsl.schema.json`
 - **Structure**: `metadata`, `template`, `script` properties
-- **Parser**: Uses `kotoba-jsonnet` for advanced DSL parsing
+- **Parser**: Uses `kotoba-kotobas` for JSON configuration parsing
 
 #### API Routes (`api/` directory)
 - **Format**: JavaScript export functions
@@ -175,7 +175,7 @@ Densha uses different parsers for different file types:
 #### Page Templates (DSL Parser)
 When the `dsl-parser` feature is enabled (default), page templates use advanced parsing:
 
-- **Jsonnet Integration**: Templates are parsed using `kotoba-jsonnet`
+- **Kotobas Integration**: Templates are parsed using `kotoba-kotobas`
 - **Custom DSL Parser**: Fallback parsing for HTML-like DSL syntax
 - **Schema Validation**: Parsed content validated against `kotoba-dsl.schema.json`
 - **Error Reporting**: Detailed parsing and validation errors
@@ -220,7 +220,7 @@ cargo build --no-default-features --features web-server
 - ✅ **Error Reporting**: Detailed validation errors with file paths
 
 ### Kotoba Parser Integration
-- ✅ **kotoba-jsonnet**: Git dependency integration for Jsonnet parsing
+- ✅ **kotoba-kotobas**: Git dependency integration for JSON configuration parsing
 - ✅ **kotoba2tsx**: Git dependency integration for TypeScript transformation
 - ✅ **Conditional Compilation**: Feature-gated advanced parsing
 - ✅ **Fallback Support**: Graceful degradation when parsers unavailable

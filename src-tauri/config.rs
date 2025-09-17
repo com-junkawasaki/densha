@@ -126,20 +126,7 @@ impl Default for ExperimentalConfig {
 }
 
 impl Config {
-    /// Load configuration from a Jsonnet file (following Kotoba patterns)
-    pub async fn from_jsonnet_file<P: AsRef<std::path::Path>>(path: P) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
-        let path = path.as_ref();
-
-        if !path.exists() {
-            println!("⚠️  Configuration file not found: {}, using default config", path.display());
-            return Ok(Self::default());
-        }
-
-        // For now, just return default config since we don't have jsonnet support yet
-        // In a full implementation, this would parse the Jsonnet file
-        println!("📄 Loading configuration from Jsonnet file: {}", path.display());
-        Ok(Self::default())
-    }
+    // Removed: from_jsonnet_file - Jsonnet support removed, using Kotobas only
 
     /// Load configuration from a file path
     pub async fn from_file<P: AsRef<std::path::Path>>(path: P) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
@@ -205,7 +192,7 @@ use std::io::Write;
         let dev_config = DevConfig::default();
         assert!(dev_config.hot_reload);
         assert_eq!(dev_config.port, 3000);
-        assert!(dev_config.watch_dirs.contains(&std::path::PathBuf::from("pages")));
+        assert!(dev_config.watch_dirs.contains(&std::path::PathBuf::from("app")));
         assert!(dev_config.watch_dirs.contains(&std::path::PathBuf::from("components")));
     }
 

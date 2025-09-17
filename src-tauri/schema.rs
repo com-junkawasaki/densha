@@ -40,11 +40,11 @@ impl KotobaValidator {
         })
     }
 
-    /// Validate a .kotoba file (DSL/Jsonnet)
+    /// Validate a .kotoba file (Kotobas Only)
     pub fn validate_kotoba(&self, content: &str) -> ValidationResult {
-        // First try to parse as JSON (direct DSL format)
+        // Parse as JSON (Kotobas format)
         if let Ok(json_value) = serde_json::from_str::<Value>(content) {
-            // Successfully parsed as JSON, validate against DSL schema
+            // Successfully parsed as JSON, validate against Kotobas schema
             return self.validate_json_value(json_value);
         }
 
@@ -64,8 +64,9 @@ impl KotobaValidator {
         }
     }
 
-    /// Legacy method for backward compatibility
+    /// Legacy method for backward compatibility (now uses Kotobas)
     pub fn validate_jsonnet(&self, content: &str) -> ValidationResult {
+        // Jsonnet support removed - redirect to Kotobas validation
         self.validate_kotoba(content)
     }
 
