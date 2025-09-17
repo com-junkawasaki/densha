@@ -72,7 +72,8 @@ kotoba-core = { path = "../kotoba/crates/kotoba-core" }
 kotoba-graph = { path = "../kotoba/crates/kotoba-graph" }
 # kotoba-storage removed - compilation issues
 # kotoba-execution removed - compilation issues
-# kotoba-rewrite removed - compilation issues
+# kotoba-rewrite added back - needed for HttpServer
+kotoba-rewrite = { path = "../kotoba/crates/kotoba-rewrite" }
 # kotoba-jsonnet removed - using kotobas only
 kotoba-kotobas = { path = "../kotoba/crates/kotoba-kotobas" }
 # kotoba-workflow removed temporarily due to compilation issues

@@ -6,7 +6,7 @@
 use clap::{Parser, Subcommand};
 use densha::config::Config;
 #[cfg(feature = "web-server")]
-use densha::DenshaProcessNetwork; // Removed server::Server - using kotoba-server
+use densha::DenshaProcessNetwork;
 use std::path::{Path, PathBuf};
 
 mod schema;
