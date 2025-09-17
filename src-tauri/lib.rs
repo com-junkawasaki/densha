@@ -4,17 +4,13 @@
 //! densha.kotobasによってビルド順序と依存関係が管理される（Jsonnet不使用）。
 
 // ==========================================
-// Kotoba 統合依存 (プロセスネットワークノード) - Handler Unified
+// Kotoba 統合依存 (プロセスネットワークノード) - Core Only
 // ==========================================
-use kotoba_handler::*; // Unified handler for all Kotoba operations
 use kotoba_core::*;
-use kotoba2tsx::*;
 use kotoba_kotobas::*; // Configuration parser
-use kotoba_server::*;
-use kotoba_graph::*;
 use kotoba_storage::*;
 use kotoba_execution::*;
-use kotoba_rewrite::*;
+// Removed: kotoba_handler, kotoba2tsx, kotoba_server, kotoba_graph, kotoba_rewrite
 
 use std::convert::Infallible;
 

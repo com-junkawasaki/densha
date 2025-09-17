@@ -76,7 +76,7 @@ kotoba-rewrite = { path = "../kotoba/crates/kotoba-rewrite" }
 # kotoba-jsonnet removed - using kotobas only
 kotoba-kotobas = { path = "../kotoba/crates/kotoba-kotobas" }
 # kotoba-workflow removed temporarily due to compilation issues
-kotoba-routing = { path = "../kotoba/crates/kotoba-routing" }
+# kotoba-routing removed temporarily due to workflow dependencies
 
 [features]
 default = ["web-server", "kotoba-core", "rocksdb"]

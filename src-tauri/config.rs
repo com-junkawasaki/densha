@@ -139,7 +139,7 @@ impl Config {
 
         match path.extension().and_then(|s| s.to_str()) {
             Some("jsonnet") | Some("libsonnet") => {
-                Self::from_jsonnet_file(path).await
+                Self::from_file(path).await
             }
             Some("json") => {
                 let content = tokio::fs::read_to_string(path).await?;
