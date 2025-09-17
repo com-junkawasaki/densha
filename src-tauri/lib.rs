@@ -4,24 +4,22 @@
 //! densha.kotobasによってビルド順序と依存関係が管理される（Jsonnet不使用）。
 
 // ==========================================
-// Kotoba 統合依存 (プロセスネットワークノード) - Temporarily disabled for build
+// Kotoba 統合依存 (プロセスネットワークノード) - Handler Unified
 // ==========================================
-// TODO: Re-enable after resolving build issues
-// use kotoba_handler::*; // Unified handler for all Kotoba operations
-// use kotoba_core::*;
-// use kotoba2tsx::*;
-// use kotoba_kotobas::*; // Configuration parser
-// use kotoba_server::*;
-// use kotoba_graph::*;
-// use kotoba_storage::*;
-// use kotoba_execution::*;
-// use kotoba_rewrite::*;
+use kotoba_handler::*; // Unified handler for all Kotoba operations
+use kotoba_core::*;
+use kotoba2tsx::*;
+use kotoba_kotobas::*; // Configuration parser
+use kotoba_server::*;
+use kotoba_graph::*;
+use kotoba_storage::*;
+use kotoba_execution::*;
+use kotoba_rewrite::*;
 
 use std::convert::Infallible;
 
 pub mod config;
 pub mod router;
-pub mod process_network;
 pub mod ssr;
 pub mod middleware;
 pub mod static_files;
@@ -60,7 +58,6 @@ pub struct DenshaProcessNetwork {
     router: Router,
     renderer: KotobaRenderer,
     server: Server,
-    process_network: Option<process_network::ProcessNetworkManager>,
 }
 
 #[cfg(feature = "web-server")]
@@ -72,10 +69,7 @@ impl DenshaProcessNetwork {
         // 1. 設定ファイルの読み込み
         let config = Self::initialize_config_simple().await?;
 
-        // 2. プロセスネットワークの読み込み
-        let process_network = Self::initialize_process_network().await?;
-
-        // 3. コンポーネントの初期化
+        // 2. コンポーネントの初期化
         let router = Self::initialize_router_simple(&config).await?;
         let renderer = Self::initialize_renderer_simple(&config).await?;
         let server = Self::initialize_server_simple(&config).await?;
@@ -87,30 +81,7 @@ impl DenshaProcessNetwork {
             router,
             renderer,
             server,
-            process_network: Some(process_network),
         })
-    }
-
-    /// プロセスネットワークの初期化
-    async fn initialize_process_network() -> Result<process_network::ProcessNetworkManager> {
-        println!("📊 Initializing Process Network from densha.kotobas...");
-
-        // densha.kotobasファイルからプロセスネットワークを読み込み
-        let manager = process_network::load_from_kotobas_file("densha.kotobas").await
-            .unwrap_or_else(|e| {
-                println!("⚠️  Failed to load process network from densha.kotobas: {}", e);
-                println!("📊 Using default process network");
-                process_network::ProcessNetworkManager::default()
-            });
-
-        // 依存関係の検証
-        if let Err(e) = manager.validate_dependencies().await {
-            println!("❌ Process Network validation failed: {}", e);
-            return Err(e);
-        }
-
-        println!("✅ Process Network initialized with {} nodes", manager.get_build_order().await.unwrap().len());
-        Ok(manager)
     }
 
     /// 設定の初期化 (簡略化版)
@@ -149,9 +120,6 @@ impl DenshaProcessNetwork {
     pub async fn run(self) -> Result<()> {
         println!("🚀 Starting Densha Process Network...");
 
-        // プロセスネットワークのビルド順序を表示
-        self.display_build_order().await;
-
         // 既存のDenshaServer実装を使用してサーバーを起動
         use crate::server::DenshaServer;
         use crate::config::Config;
@@ -170,30 +138,6 @@ impl DenshaProcessNetwork {
         server.start().await?;
 
         Ok(())
-    }
-
-    /// ビルド順序を表示
-    async fn display_build_order(&self) {
-        println!("📊 Build Order from Process Network:");
-        if let Some(ref pn) = self.process_network {
-            match pn.get_build_order().await {
-                Ok(order) => {
-                    for (i, node_id) in order.iter().enumerate() {
-                        if let Ok(node) = pn.get_node(node_id).await {
-                            println!("  {}. {} - {}", i + 1, node.name, node.description);
-                        }
-                    }
-                }
-                Err(e) => println!("⚠️  Failed to get build order: {}", e),
-            }
-        } else {
-            println!("  📊 Process Network not initialized");
-        }
-    }
-
-    /// プロセスネットワークマネージャーを取得
-    pub fn process_network(&self) -> Option<&process_network::ProcessNetworkManager> {
-        self.process_network.as_ref()
     }
 
     /// Ensure project structure follows Kotoba conventions

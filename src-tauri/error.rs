@@ -15,8 +15,6 @@ pub enum DenshaError {
     Routing(String),
     /// Configuration errors
     Config(String),
-    /// Parse errors
-    Parse(String),
     /// Build errors
     Build(String),
     /// Runtime errors
@@ -31,7 +29,6 @@ impl fmt::Display for DenshaError {
             DenshaError::Template(msg) => write!(f, "Template error: {}", msg),
             DenshaError::Routing(msg) => write!(f, "Routing error: {}", msg),
             DenshaError::Config(msg) => write!(f, "Configuration error: {}", msg),
-            DenshaError::Parse(msg) => write!(f, "Parse error: {}", msg),
             DenshaError::Build(msg) => write!(f, "Build error: {}", msg),
             DenshaError::Runtime(msg) => write!(f, "Runtime error: {}", msg),
         }

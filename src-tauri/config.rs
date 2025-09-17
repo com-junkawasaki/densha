@@ -2,7 +2,6 @@
 
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
-use crate::error::DenshaError;
 
 /// Main configuration structure for Densha
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -140,8 +139,7 @@ impl Config {
 
         match path.extension().and_then(|s| s.to_str()) {
             Some("jsonnet") | Some("libsonnet") => {
-                // TODO: Re-enable jsonnet support after build issues resolved
-                Err(Box::new(DenshaError::Config("Jsonnet support temporarily disabled".to_string())))
+                Self::from_jsonnet_file(path).await
             }
             Some("json") => {
                 let content = tokio::fs::read_to_string(path).await?;
