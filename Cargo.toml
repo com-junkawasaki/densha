@@ -70,18 +70,18 @@ tauri-plugin-dialog = { version = "2.0", optional = true }
 # Strongly integrated with Kotoba ecosystem for process network model
 kotoba-core = { path = "../kotoba/crates/kotoba-core" }
 kotoba-graph = { path = "../kotoba/crates/kotoba-graph" }
-# kotoba-storage removed - compilation issues
+# kotoba-storage removed - compilation issues (version conflicts)
 # kotoba-execution removed - compilation issues
-# kotoba-rewrite added back - needed for HttpServer
-kotoba-rewrite = { path = "../kotoba/crates/kotoba-rewrite" }
+# kotoba-rewrite removed - compilation issues (version conflicts)
+# Using mock implementations for now
 # kotoba-jsonnet removed - using kotobas only
 kotoba-kotobas = { path = "../kotoba/crates/kotoba-kotobas" }
 # kotoba-workflow removed temporarily due to compilation issues
 # kotoba-routing removed temporarily due to workflow dependencies
 # kotoba-routing integrated - simplified version without workflow deps
 kotoba-routing = { path = "../kotoba/crates/kotoba-routing" }
-# kotoba-server integrated - using existing HTTP and frontend implementations
-kotoba-server = { path = "../kotoba/crates/kotoba-server" }
+# kotoba-server removed temporarily - using mock implementation
+# kotoba-server = { path = "../kotoba/crates/kotoba-server" }
 
 [features]
 default = ["web-server", "kotoba-core", "rocksdb", "kotoba-routing"]

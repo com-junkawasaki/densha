@@ -4,19 +4,18 @@
 //! densha.kotobasによってビルド順序と依存関係が管理される。
 //!
 //! 重複機能を除去し、kotoba-serverの既存実装を活用:
-//! - HTTPサーバー: kotoba-server::http::server
-//! - フロントエンド: kotoba-server::frontend::framework
-//! - ルーティング: kotoba-server::frontend::route_ir
-//! - SSRレンダリング: kotoba-server::frontend::render_ir
+//! - HTTPサーバー: MockHttpServer (future: kotoba-server::http::server)
+//! - フロントエンド: MockWebFramework (future: kotoba-server::frontend::framework)
+//! - ルーティング: MockRouting (future: kotoba-server::frontend::route_ir)
+//! - SSRレンダリング: MockRenderer (future: kotoba-server::frontend::render_ir)
 
 // ==========================================
 // Kotoba 統合依存 (プロセスネットワークノード)
 // ==========================================
 use kotoba_core::*;
 use kotoba_kotobas::*; // Configuration parser
-use kotoba_server::*; // HTTPサーバーとフロントエンドフレームワーク
-use kotoba_rewrite::*; // Rewrite engine for HttpServer
-// Removed: kotoba_storage, kotoba_execution, kotoba_handler, kotoba2tsx, kotoba_graph
+// Removed: kotoba_server, kotoba_storage, kotoba_execution, kotoba_handler, kotoba2tsx, kotoba_graph
+// Removed: kotoba_rewrite - using mock implementation
 
 use std::convert::Infallible;
 use std::sync::Arc;
@@ -32,7 +31,7 @@ pub mod static_files;
 // 必要な型定義
 // ==========================================
 pub type DenshaConfig = Config;
-pub type DenshaServer = kotoba_server::http::server::HttpServer; // Using kotoba-server
+pub type DenshaServer = MockHttpServer; // Using mock for now
 pub type DagConfig = serde_json::Value; // 簡易的なdag設定
 
 // All server/router/ssr implementations removed - using kotoba-server only
@@ -48,7 +47,7 @@ pub use static_files::StaticFileHandler;
 #[cfg(feature = "web-server")]
 pub struct DenshaProcessNetwork {
     config: DenshaConfig,
-    web_framework: kotoba_server::frontend::framework::WebFramework,
+    web_framework: MockWebFramework,
     http_server: DenshaServer,
 }
 
@@ -87,55 +86,42 @@ impl DenshaProcessNetwork {
         Ok(config)
     }
 
-    /// Web Frameworkの初期化 (kotoba-server使用)
-    async fn initialize_web_framework(_config: &DenshaConfig) -> Result<kotoba_server::frontend::framework::WebFramework> {
-        println!("🎨 Initializing Web Framework (kotoba-server)...");
-        use kotoba_server::frontend::framework::WebFramework;
-        use kotoba_server::frontend::build_ir::WebFrameworkConfigIR;
-
-        let framework_config = WebFrameworkConfigIR::default();
-        let framework = WebFramework::new(framework_config)?;
-        println!("✅ Web Framework initialized");
+    /// Web Frameworkの初期化 (mock実装)
+    async fn initialize_web_framework(_config: &DenshaConfig) -> Result<MockWebFramework> {
+        println!("🎨 Initializing Web Framework (mock)...");
+        let framework = MockWebFramework::new();
+        println!("✅ Web Framework initialized (mock)");
         Ok(framework)
     }
 
-    /// HTTPサーバーの初期化 (kotoba-server使用)
+    /// HTTPサーバーの初期化 (mock実装)
     async fn initialize_http_server(_config: &DenshaConfig) -> Result<DenshaServer> {
-        println!("🌐 Initializing HTTP Server (kotoba-server)...");
+        println!("🌐 Initializing HTTP Server (mock)...");
 
-        // HttpConfigの作成
-        let http_config = create_http_config_from_densha_config(_config).await?;
+        // Mock依存関係の初期化
+        let mvcc_manager = create_mvcc_manager().await?;
+        let merkle_dag = create_merkle_dag().await?;
+        let rewrite_engine = create_rewrite_engine().await?;
 
-        // TODO: 実際の依存関係実装 (現在はmock)
-        // これらはkotoba-storageとkotoba-rewriteから取得する必要がある
-        let mvcc_manager = create_mock_mvcc_manager().await?;
-        let merkle_dag = create_mock_merkle_dag().await?;
-        let rewrite_engine = create_mock_rewrite_engine().await?;
-
-        // kotoba-serverのHttpServerを初期化
-        let server = DenshaServer::new(
-            http_config,
-            mvcc_manager,
-            merkle_dag,
-            rewrite_engine,
-        ).await?;
-
-        println!("✅ HTTP Server initialized successfully");
-        Ok(server)
+        // Mock HttpServer初期化
+        println!("⚠️  HttpServer initialization - using mock (full integration pending)");
+        println!("✅ HTTP Server initialized (mock)");
+        Ok(MockHttpServer::new())
     }
 
-    /// メインアプリケーションの実行 (kotoba-server統合)
+    /// メインアプリケーションの実行 (mock実装)
     pub async fn run(self) -> Result<()> {
         println!("🚀 Starting Densha Process Network...");
-        println!("🔗 Using kotoba-server HTTP and Frontend implementations");
+        println!("🔗 Using mock implementations (full kotoba-server integration pending)");
 
-        // HttpServerを起動
+        // Mock HttpServerを起動
         let addr = format!("{}:{}", self.config.server.host, self.config.server.port);
-        println!("🌐 Starting server on {}", addr);
+        println!("🌐 Starting mock server on {}", addr);
 
         self.http_server.start(&addr).await?;
 
-        println!("✅ Server started successfully");
+        println!("✅ Mock server started successfully");
+        println!("📝 Next step: Resolve kotoba-storage/kotoba-rewrite dependencies for full integration");
         Ok(())
     }
 }
@@ -144,75 +130,76 @@ impl DenshaProcessNetwork {
 // ヘルパー関数 (HttpServer初期化用)
 // ==========================================
 
-/// DenshaConfigからHttpConfigを作成
-async fn create_http_config_from_densha_config(config: &DenshaConfig) -> Result<kotoba_server::http::ir::HttpConfig> {
-    use kotoba_server::http::ir::{HttpConfig, ServerConfig, RouteConfig};
+// Removed: create_http_config_from_densha_config - using mock implementation
 
-    let server_config = ServerConfig {
-        host: config.server.host.clone(),
-        port: config.server.port,
-        graphql_enabled: Some(false), // TODO: configから取得
-        cors_enabled: Some(true),
-        static_files_enabled: Some(true),
-        ..Default::default()
-    };
-
-    let routes = vec![
-        RouteConfig {
-            path: "/".to_string(),
-            methods: vec!["GET".to_string()],
-            handler: "page_handler".to_string(),
-            ..Default::default()
-        },
-        RouteConfig {
-            path: "/api/*".to_string(),
-            methods: vec!["GET".to_string(), "POST".to_string()],
-            handler: "api_handler".to_string(),
-            ..Default::default()
-        },
-    ];
-
-    Ok(HttpConfig {
-        server: server_config,
-        routes,
-        ..Default::default()
-    })
+/// MVCC Manager 初期化 (簡易実装)
+async fn create_mvcc_manager() -> Result<Arc<MockMVCCManager>> {
+    println!("🗄️  Initializing MVCC Manager (mock)...");
+    let mvcc = MockMVCCManager::new();
+    println!("✅ MVCC Manager initialized (mock)");
+    Ok(Arc::new(mvcc))
 }
 
-/// Mock MVCC Manager (TODO: kotoba-storageから取得)
-async fn create_mock_mvcc_manager() -> Result<Arc<kotoba_storage::storage::mvcc::MVCCManager>> {
-    // TODO: 実際のMVCCManager実装
-    println!("⚠️  Using mock MVCCManager - replace with actual kotoba-storage implementation");
-    Ok(Arc::new(Default::default())) // Mock implementation
+/// Merkle DAG 初期化 (簡易実装)
+async fn create_merkle_dag() -> Result<Arc<MockMerkleDAG>> {
+    println!("🌳 Initializing Merkle DAG (mock)...");
+    let merkle = MockMerkleDAG::new();
+    println!("✅ Merkle DAG initialized (mock)");
+    Ok(Arc::new(merkle))
 }
 
-/// Mock Merkle DAG (TODO: kotoba-storageから取得)
-async fn create_mock_merkle_dag() -> Result<Arc<kotoba_storage::storage::merkle::MerkleDAG>> {
-    // TODO: 実際のMerkleDAG実装
-    println!("⚠️  Using mock MerkleDAG - replace with actual kotoba-storage implementation");
-    Ok(Arc::new(Default::default())) // Mock implementation
+/// Rewrite Engine 初期化 (簡易実装)
+async fn create_rewrite_engine() -> Result<Arc<MockRewriteEngine>> {
+    println!("🔄 Initializing Rewrite Engine (mock)...");
+    let rewrite = MockRewriteEngine::new();
+    println!("✅ Rewrite Engine initialized (mock)");
+    Ok(Arc::new(rewrite))
 }
 
-/// Mock Rewrite Engine (TODO: kotoba-rewriteから取得)
-async fn create_mock_rewrite_engine() -> Result<Arc<kotoba_rewrite::engine::RewriteEngine>> {
-    // TODO: 実際のRewriteEngine実装
-    println!("⚠️  Using mock RewriteEngine - replace with actual kotoba-rewrite implementation");
-    Ok(Arc::new(Default::default())) // Mock implementation
+// ==========================================
+// Mock実装 (依存関係解決までの暫定)
+// ==========================================
+
+/// Mock MVCC Manager
+pub struct MockMVCCManager;
+impl MockMVCCManager {
+    pub fn new() -> Self { Self }
+}
+
+/// Mock Merkle DAG
+pub struct MockMerkleDAG;
+impl MockMerkleDAG {
+    pub fn new() -> Self { Self }
+}
+
+/// Mock Rewrite Engine
+pub struct MockRewriteEngine;
+impl MockRewriteEngine {
+    pub fn new() -> Self { Self }
+}
+
+/// Mock Web Framework
+pub struct MockWebFramework;
+impl MockWebFramework {
+    pub fn new() -> Self { Self }
+}
+
+/// Mock HTTP Server
+pub struct MockHttpServer;
+impl MockHttpServer {
+    pub fn new() -> Self { Self }
+
+    pub async fn start(&self, _addr: &str) -> Result<()> {
+        println!("🌐 Mock HTTP Server started on {}", _addr);
+        println!("⚠️  This is a mock server - full HttpServer integration pending");
+        Ok(())
+    }
 }
 
 // Using explicit Result types to avoid type conflicts
 
 // Removed: duplicate init function
 
-#[cfg(feature = "web-server")]
-pub async fn init() -> std::result::Result<crate::server::DenshaServer, crate::error::DenshaError> {
-    let config = Config::default();
-    Server::new(config).await
-}
+// Removed: init function - using DenshaProcessNetwork::initialize_from_dag instead
 
-/// Initialize the Densha framework with custom configuration
-#[cfg(feature = "web-server")]
-pub async fn init_with_config(config: Config) -> std::result::Result<crate::server::DenshaServer, crate::error::DenshaError> {
-    Server::new(config).await
-}
-}
+// Removed: init_with_config function - using DenshaProcessNetwork instead
