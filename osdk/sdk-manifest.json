@@ -1,0 +1,94 @@
+{
+  "ontologyRid": "ri.ontology.main.ontology.com-junkawasaki-densha-v1",
+  "ontologyApiName": "comJunkawasakiDensha",
+  "ontologySha256": "78fed8e8ad4609305d14fb92ede6df6527c351ef3fe323733ed4e42f69362c6e",
+  "ontologyMetadataSha256": "426e4fe43aac6159616a0e9bfade51c85fc30463c4fdd6f93761308676075ef5",
+  "sdkTreeSha256": "0c689de93a6750dca6ea57ba3013beb55d535b0d2f11c1ee59cba43fa18fe51e",
+  "fileCount": 21,
+  "files": [
+    {
+      "path": "sdk/OntologyMetadata.ts",
+      "sha256": "b3269058017b1157b0621c5b7fcf8e5279c98052e68c6c6a73cb794fd2a731ce"
+    },
+    {
+      "path": "sdk/index.ts",
+      "sha256": "05277d3cea483e9aec02cfeae89a5e7bf22f91a9aab4fde7bc97ea1decfc34e7"
+    },
+    {
+      "path": "sdk/ontology/actions.ts",
+      "sha256": "c9a752c73375c4c65aad40a545e9158359842ffb2bec1eb9a5002108ab3b715d"
+    },
+    {
+      "path": "sdk/ontology/actions/buildTargetBinary.ts",
+      "sha256": "c6471e379755ddb6392e428a378699aa7bb947cfc533c11ffa14ea16e61d8358"
+    },
+    {
+      "path": "sdk/ontology/actions/compileKotobaArtifact.ts",
+      "sha256": "d32b5e03d69f9185c0f75645be8abff0cc413969ab5990709d4a37ed8efa8756"
+    },
+    {
+      "path": "sdk/ontology/actions/refreshExampleStatus.ts",
+      "sha256": "47d588e4ba61cc823d2a3af2fc48755544746bcdedfcfeeedcab4eee43047e42"
+    },
+    {
+      "path": "sdk/ontology/actions/runCargoCheck.ts",
+      "sha256": "6548f71501cc742b9a734019d2fc245527b34c3f3ad59894b3164abbbb20c767"
+    },
+    {
+      "path": "sdk/ontology/actions/validateDesktopBundle.ts",
+      "sha256": "faa6f1730b361461e5f40ebf19991777383c84fc68031efe99542ec3875cc5d3"
+    },
+    {
+      "path": "sdk/ontology/agents.ts",
+      "sha256": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881"
+    },
+    {
+      "path": "sdk/ontology/interfaces.ts",
+      "sha256": "880015bae18831f601d8d4b2bac91a534e2cc2b1b79c6e75658dbf90cf86e3b5"
+    },
+    {
+      "path": "sdk/ontology/interfaces/DomainGovernedArtifact.ts",
+      "sha256": "ac53fde8353c9801d02af7d3d3bfeb11ad11ae20d715e847a3bde7fb8a24ea8b"
+    },
+    {
+      "path": "sdk/ontology/objects.ts",
+      "sha256": "18bd89e8c235433a060a8c8658a5f62577a34d1a8f9118b3052b6c8b38c0b241"
+    },
+    {
+      "path": "sdk/ontology/objects/BuildTarget.ts",
+      "sha256": "c3805afa4a4d352e76a0074163ca958d419d8a98c0ebf809b31727ab786521fc"
+    },
+    {
+      "path": "sdk/ontology/objects/ExampleProject.ts",
+      "sha256": "ca44847b356e2ef27dde5c3aa33ae1f400ae9a48f00a1de15d33cecf5adf7e6a"
+    },
+    {
+      "path": "sdk/ontology/objects/KotobaArtifact.ts",
+      "sha256": "17b94f43ce4be79d84bd9630dabf10cc93ba8a11009427e3689876623720fe11"
+    },
+    {
+      "path": "sdk/ontology/objects/RepositoryAnchor.ts",
+      "sha256": "1d1c38f9003d77287463de06e89ae6cdda271e04d0d7c8d0d747f8079803310b"
+    },
+    {
+      "path": "sdk/ontology/objects/RustModule.ts",
+      "sha256": "883346d4de82543d39156f73e674caa2dac5efcd4dbeeb046b0ebef8d04ec969"
+    },
+    {
+      "path": "sdk/ontology/objects/SchemaDefinition.ts",
+      "sha256": "06063036610f8a4c823a05bf1ba40ec91c71277b0a0afae689dd0795d33e33f4"
+    },
+    {
+      "path": "sdk/ontology/objects/SekaiShushuDomain.ts",
+      "sha256": "7d082630da9e2bbb56ca0cce57e34ccb652d6f01eb07542ddd97b29be72da7ed"
+    },
+    {
+      "path": "sdk/ontology/objects/TauriIntegration.ts",
+      "sha256": "d3a8f0873b292a41532ec276c660ce4c9489c639a2020663211b68df5d7d3037"
+    },
+    {
+      "path": "sdk/ontology/queries.ts",
+      "sha256": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881"
+    }
+  ]
+}

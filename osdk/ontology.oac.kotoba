@@ -1,0 +1,136 @@
+; Pure Kotoba S-form Companion Ontology for com-junkawasaki/densha
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology com.junkawasaki.denshaframework.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:verification-state :hypothesis)
+  (:as-of "2026-12-16")
+  (:authority "com-junkawasaki/densha")
+  (:iri-base "https://itonami.cloud/ns/densha-framework#")
+  (:imports ["lang/ontology-as-code.kotoba" "west-manifest/docs/process-cycle/ontology/oac/governance-core.kotoba" "itonami/ontology/oac-keisan-shushu.kotoba"])
+
+  (class :densha-framework/KotobaArtifact
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :densha-framework/entityId)
+    (:required [:densha-framework/entityId :densha-framework/filePath :densha-framework/artifactKind :densha-framework/lineCount :densha-framework/lastModified :densha-framework/isCompiled])
+    (:invariant "A KotobaArtifact must transition through draft → compiled → deployed states; isCompiled is true only in compiled or deployed states.")
+    (:meaning "governor"))
+
+  (class :densha-framework/RustModule
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :densha-framework/entityId)
+    (:required [:densha-framework/entityId :densha-framework/filePath :densha-framework/moduleName :densha-framework/lineCount :densha-framework/lastModified :densha-framework/compilesClean])
+    (:invariant "A RustModule with compilesClean=false must not be linked to any BuildTarget with isCurrent=true.")
+    (:meaning "validator"))
+
+  (class :densha-framework/BuildTarget
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :densha-framework/entityId)
+    (:required [:densha-framework/entityId :densha-framework/targetName :densha-framework/binaryName :densha-framework/buildTimestamp :densha-framework/buildDurationSeconds :densha-framework/isCurrent])
+    (:invariant "At most one BuildTarget of each targetName may have isCurrent=true at any point in time.")
+    (:meaning "governor"))
+
+  (class :densha-framework/TauriIntegration
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :densha-framework/entityId)
+    (:required [:densha-framework/entityId :densha-framework/appName :densha-framework/tauriVersion :densha-framework/supportedPlatforms :densha-framework/lastBuildTimestamp :densha-framework/isDesktopReady])
+    (:invariant "A KotobaArtifact linked via schemaDefinitionValidatesArtifact must satisfy the referenced SchemaDefinition's isValid=true.")
+    (:meaning "validator"))
+
+  (class :densha-framework/SchemaDefinition
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :densha-framework/entityId)
+    (:required [:densha-framework/entityId :densha-framework/schemaName :densha-framework/filePath :densha-framework/propertyCount :densha-framework/lastModified :densha-framework/isValid])
+    (:invariant "An ExampleProject with isRunnable=true must have all contained KotobaArtifacts with isCompiled=true.")
+    (:meaning "governor"))
+
+  (class :densha-framework/ExampleProject
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :densha-framework/entityId)
+    (:required [:densha-framework/entityId :densha-framework/exampleName :densha-framework/description :densha-framework/fileCount :densha-framework/lastUpdated :densha-framework/isRunnable])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A self-contained example project bundled within the Densha repository for demonstration purposes."))
+
+  (relation :densha-framework/kotobaArtifactBelongsToProject
+    (:from :densha-framework/KotobaArtifact)
+    (:to :densha-framework/BuildTarget)
+    (:foreign-key :densha-framework/entityId))
+
+  (relation :densha-framework/rustModuleSupportsTarget
+    (:from :densha-framework/RustModule)
+    (:to :densha-framework/BuildTarget)
+    (:foreign-key :densha-framework/entityId))
+
+  (relation :densha-framework/tauriIntegrationUsesModule
+    (:from :densha-framework/TauriIntegration)
+    (:to :densha-framework/RustModule)
+    (:foreign-key :densha-framework/entityId))
+
+  (relation :densha-framework/schemaDefinitionValidatesArtifact
+    (:from :densha-framework/SchemaDefinition)
+    (:to :densha-framework/KotobaArtifact)
+    (:foreign-key :densha-framework/entityId))
+
+  (relation :densha-framework/exampleProjectContainsArtifact
+    (:from :densha-framework/ExampleProject)
+    (:to :densha-framework/KotobaArtifact)
+    (:foreign-key :densha-framework/entityId))
+
+  (cross-relation :densha-framework/denshaFrameworkToRepositoryAnchor
+    (:from :densha-framework/KotobaArtifact)
+    (:target-ontology "west-manifest.governance-core")
+    (:to :gov/RepositoryAnchor)
+    (:foreign-key :densha-framework/repositoryAnchorId))
+
+  (cross-relation :densha-framework/denshaFrameworkToCanonicalParent
+    (:from :densha-framework/KotobaArtifact)
+    (:target-ontology "itonami.oac.keisan.shushu")
+    (:to :oac/SekaiShushuDomain)
+    (:foreign-key :densha-framework/canonicalTargetId))
+
+  (action :densha-framework/compile-kotoba-artifact
+    (:target :densha-framework/KotobaArtifact)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Trigger compilation of a Kotoba DSL artifact and update its isCompiled status."))
+
+  (action :densha-framework/run-cargo-check
+    (:target :densha-framework/RustModule)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Execute cargo check on the module and update the compilesClean flag."))
+
+  (action :densha-framework/build-target-binary
+    (:target :densha-framework/BuildTarget)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Invoke the Densha build command for the specified target and record build metrics."))
+
+  (action :densha-framework/validate-desktop-bundle
+    (:target :densha-framework/TauriIntegration)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Run Tauri validation checks and update the isDesktopReady flag."))
+
+  (action :densha-framework/refresh-example-status
+    (:target :densha-framework/ExampleProject)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Re-evaluate whether the example project is runnable against current framework version."))
+
+)
