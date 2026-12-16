@@ -1,0 +1,36 @@
+; Markdown Documentation OaC Manifest for com-junkawasaki/densha
+; Metadata + SHA-256 index only (full-text-held: false, ADR-0093 safe).
+
+(ontology com.junkawasaki.denshaframework.docs
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:authority "com-junkawasaki/densha")
+  (:imports ["lang/ontology-as-code.kotoba" "west-manifest/docs/process-cycle/ontology/oac/governance-core.kotoba"])
+  (:md-count 4)
+  (:full-text-held false)
+
+  (instance :gov/DocumentationArtifact :md/doc-1
+    (:md/path "README.md")
+    (:md/role :readme)
+    (:md/bytes 13832)
+    (:md/sha256 "39697839dc05e60256f66f2d31540075ee35be3d3eda6802475dae2fdbc1629e"))
+
+  (instance :gov/DocumentationArtifact :md/doc-2
+    (:md/path "examples/README.md")
+    (:md/role :readme)
+    (:md/bytes 3672)
+    (:md/sha256 "fdf294df149d2a03d1bb62677cabcc0687e5ac83f7f39fd9a1591a1d477ee18e"))
+
+  (instance :gov/DocumentationArtifact :md/doc-3
+    (:md/path "examples/hello-world/README.md")
+    (:md/role :readme)
+    (:md/bytes 4922)
+    (:md/sha256 "f00df6310a432def0ca4a17b1bdd930042eb91a37c84b9cf8a7dc60adef6e28e"))
+
+  (instance :gov/DocumentationArtifact :md/doc-4
+    (:md/path "examples/tauri-integration/README.md")
+    (:md/role :readme)
+    (:md/bytes 4143)
+    (:md/sha256 "1fcdb7d77ccf8962e8dce55ef7038645718198e3cc23f54597d9533ac5fdb127"))
+
+)
